@@ -161,6 +161,12 @@ kbd{background:#2a1a0e;border:1px solid #8a6a3f;border-radius:4px;padding:0 5px;
 .mole::before{content:"";position:absolute;right:-4px;top:5px;width:6px;height:6px;border-radius:50%;background:#e8a0a0}
 .unit.broken .cart{background:#7a1f1f;border-color:#2a0a0a}
 .lift.broken{background:linear-gradient(#c04a4a,#6a1a1a);border-color:#3a0a0a}
+.enemy{position:absolute;bottom:14px;pointer-events:none;z-index:4}
+.enemy.topo{width:30px;height:18px;background:#7a5230;border:2px solid #3a2208;border-radius:14px 14px 6px 6px}
+.enemy.gusano{width:34px;height:14px;bottom:16px;background:#b0508a;border:2px solid #5a1a40;border-radius:8px}
+.enemy.gas{width:52px;height:36px;bottom:12px;border-radius:50%;background:radial-gradient(#d4f59a88,#7fbf3a55);box-shadow:0 0 10px #9fe05a66}
+.enemy.golem{width:60px;height:50px;bottom:12px;background:linear-gradient(#9fe0f0,#2b6f88);border:2px solid #103a48;border-radius:6px}
+.unit.sick .man .h{background:#9fd17a}
 .clicky{outline:3px dashed #ffd24d;outline-offset:3px;cursor:pointer}
 .tut-open{position:absolute;left:8px;top:8px;z-index:30;background:#2b1d12;border:2px solid #8a6a3f;color:#ffe2a6;border-radius:6px;padding:3px 9px;font-size:12px;cursor:pointer}
 /* Barras de desplazamiento con el estilo del juego */
@@ -342,7 +348,19 @@ const TUN = MINE_DATA.map(([name, sub, cost, price], i) => ({
 }));
 const TOPS = TUN.map((_, i) => 140 + i * 100);   // row tops (px inside the mine)
 const UP_KEYS = ['lift', 'wagon', ...TUN.map((_, i) => 't' + i), 'dig'];
-const CRAFT_KEYS = [...TUN.map((_, i) => 'pk' + i), ...TUN.map((_, i) => 'tr' + i), 'rcart', 'rlift', 'refuerzo', 'hire'];
+const ENEMIES = {
+  topo:   {name:'Topo',             min:4,  every:[25,45], trapName:'Trampa para topos',  trapMul:0.25, prefix:'tr'},
+  gusano: {name:'Gusano de cueva', min:5,  every:[30,50], trapName:'Cebo para gusanos',  trapMul:0.3,  prefix:'tg'},
+  gas:    {name:'Gas tóxico',      min:8,  every:[35,60], trapName:'Ventilador',         trapMul:0.35, prefix:'tv'},
+  golem:  {name:'Golem de cristal',min:12, every:[50,80], trapName:'Explosivo',          trapMul:0.5,  prefix:'tk'}
+};
+const ENEMY_IDS = Object.keys(ENEMIES);
+const PREFIX_TO_ENEMY = {tr:'topo', tg:'gusano', tv:'gas', tk:'golem'};
+const CRAFT_KEYS = [
+  ...TUN.map((_, i) => 'pk' + i),
+  ...ENEMY_IDS.flatMap(id => TUN.map((_, i) => ENEMIES[id].prefix + i)),
+  'rcart', 'rlift', 'refuerzo', 'hire'
+];
 const LOAD = 0.6;                          // seconds the elevator spends loading
 const HOME_X = 300, HOUSE_X = 30;          // surface wagon: near the shaft / the casita
 const WS = [
@@ -384,6 +402,9 @@ const S = {
 };
 S.tl[0] = 1;
 S.cart[0] = 1;
+S.eneT = {topo:30, gusano:30, gas:30, golem:30};
+S.eTraps = {gusano:fillArr(false), gas:fillArr(false), golem:fillArr(false)};
+S.blocked = fillArr(false);
 
 // ---------- DERIVED VALUES ----------
 const needXP   = l => 2 + l;                                   // loads needed to level up
@@ -444,8 +465,11 @@ function addUnit(i, helper){
 // The unit starts a cycle: dig → carry to elevator → wait → (auto: repeat | manual: wait for a click)
 function unitUpdate(u, dt){
   const i = u.i;
+  if (S.blocked[i]) return;   // un golem bloquea la mina
+  if (u.sickT > 0) u.sickT -= dt;
+  u.el.classList.toggle('sick', u.sickT > 0);
   const auto = u.helper || S.tl[i] >= 5;
-  const sp = speedOf(i);
+  const sp = speedOf(i) * (u.sickT > 0 ? 0.5 : 1);
   switch (u.state) {
     case 'ready':
       if (auto || u.kick) { u.kick = false; walkTo(u, 'far'); u.state = 'toDig'; }
@@ -559,7 +583,7 @@ function liftUpdate(dt){
     const kick = S.liftKick;
     S.liftKick = false;
     const route = [];
-    for (let i = 0; i < S.owned; i++) if (S.units[i].some(u => u.state === 'wait')) route.push(i);
+    for (let i = 0; i < S.owned; i++) if (!S.blocked[i] && S.units[i].some(u => u.state === 'wait')) route.push(i);
     if (!route.length) { if (kick) toast('Nadie espera en las minas'); return; }
     if (S.owned >= 3 && Math.random() < 0.07) {
       S.lState = 'broken'; S.lRepT = 0;
@@ -686,7 +710,9 @@ function repairCarts(){
 
 function craftAction(k){
   if (k.startsWith('pk')) buyPick(Number(k.slice(2)));
-  else if (k.startsWith('tr')) buyTrap(Number(k.slice(2)));
+  else if (k.startsWith('tr') || k.startsWith('tg') || k.startsWith('tv') || k.startsWith('tk')) {
+    buyEnemyTrap(PREFIX_TO_ENEMY[k.slice(0, 2)], Number(k.slice(2)));
+  }
   else if (k === 'rcart') repairCarts();
   else if (k === 'rlift') repairLift();
   else if (k === 'hire') hireRepairer();
@@ -767,7 +793,7 @@ function buildRight(){
     d.className = 'up';
     d.dataset.k = k;
     d.innerHTML = `<div class="upic"></div><div class="utx"><b class="un"></b><span class="us"></span></div><span class="tag">AUTO</span><button class="ub"></button>`;
-    (/^(pk|tr|rcart|rlift|refuerzo|hire)/.test(k) ? $('#craftList') : list).appendChild(d);
+    (/^(pk|tr|tg|tv|tk|rcart|rlift|refuerzo|hire)/.test(k) ? $('#craftList') : list).appendChild(d);
   });
   $('#craftList').addEventListener('click', e => {
     const b = e.target.closest('button');
@@ -916,14 +942,14 @@ function renderCraft(){
       b.textContent = active ? 'Activo' : `Fabricar $${short(c)}`;
       return;
     }
-    if (k.startsWith('tr')) {
-      const i = Number(k.slice(2));
-      const on = i >= 4 && i < S.owned && !S.traps[i];
+    if (/^t[rgvk]\d+$/.test(k)) {
+      const id = PREFIX_TO_ENEMY[k.slice(0, 2)], i = Number(k.slice(2)), def = ENEMIES[id];
+      const on = i >= def.min && i < S.owned && !isTrapped(id, i);
       show(on);
       if (!on) return;
-      const c = trapCost(i);
-      nm.textContent = `Trampa Túnel ${i + 1}`;
-      us.textContent = 'Atrapa topos';
+      const c = enemyTrapCost(id, i);
+      nm.textContent = `${def.trapName} · Túnel ${i + 1}`;
+      us.textContent = `Atrapa: ${def.name.toLowerCase()}`;
       b.className = 'ub ' + (S.coins >= c ? 'on' : 'off');
       b.textContent = `Fabricar $${short(c)}`;
       return;
@@ -1068,7 +1094,7 @@ const TUT_STEPS = [
    target:()=>document.querySelector('.row .bar')},
   {title:'Ayudantes', text:'Al llegar al nivel 10 aparece un ayudante. Otro se desbloquea cada 10 niveles.',
    target:()=>document.querySelector('.row .lv')},
-  {title:'Topos', text:'A partir del Túnel 5, unos topos pueden robar el mineral de los carritos que esperan. Fabrica una trampa en la sección de crafteo, debajo de las mejoras, para cada uno de esos túneles. Así el topo quedará atrapado.', target:null},
+  {title:'Enemigos', text:'Mientras más bajas, más enemigos aparecen. Los topos roban mineral, los gusanos muerden carritos, el gas enferma a los mineros y los golems bloquean la mina. Cada uno tiene su trampa en el crafteo.', target:null},
   {title:'Crafteo y reparaciones', text:'En el crafteo fabricas picos para tus minas: Básico, Reforzado y Dorado, en ese orden. El pico Dorado da un bono. Los carritos se desgastan y el ascensor puede averiarse: repáralos o contrata un reparador.', target:null},
   {title:'Pedidos y bono', text:'En Pedidos entregas minerales y recibes monedas. El Bono aparece cada hora: pulsa Bono, mira el anuncio y recibe la recompensa.', target:null},
   {title:'Minas profundas', text:'Hay 20 minas, desde el carbón hasta el núcleo estelar. Desplázate por la mina para ver las más profundas: el ascensor te sigue cuando sube y baja.', target:null},
@@ -1178,27 +1204,51 @@ function initTutorial(){
 // ---------- TOPOS Y TRAMPAS (desde el Túnel 5) ----------
 const trapCost = i => Math.round(TUN[i].cost * 0.25);
 
-function buyTrap(i){
-  if (i < 4 || i >= S.owned || S.traps[i]) return;
-  const c = trapCost(i);
+function isTrapped(id, i){ return id === 'topo' ? S.traps[i] : S.eTraps[id][i]; }
+function enemyTrapCost(id, i){ return id === 'topo' ? trapCost(i) : Math.round(TUN[i].cost * ENEMIES[id].trapMul) + 150; }
+
+function buyEnemyTrap(id, i){
+  if (i < ENEMIES[id].min || i >= S.owned || isTrapped(id, i)) return;
+  const c = enemyTrapCost(id, i);
   if (S.coins < c) return;
   S.coins -= c;
-  S.traps[i] = true;
-  toast(`Trampa fabricada para el Túnel ${i + 1}`);
+  if (id === 'topo') S.traps[i] = true; else S.eTraps[id][i] = true;
+  toast(`${ENEMIES[id].trapName} fabricado para el Túnel ${i + 1}`);
 }
+function buyTrap(i){ buyEnemyTrap('topo', i); }
 
 function waitingUnit(i){
   return S.units[i].find(u => u.state === 'wait' && u.ore > 0);
 }
 
-function spawnMole(i){
-  if (S.traps[i]) { S.caught++; toast(`¡La trampa del Túnel ${i + 1} atrapó a un topo!`); return; }
-  toast(`¡Un topo roba mineral en el Túnel ${i + 1}!`);
+function enemyCandidates(id){
+  const def = ENEMIES[id], out = [];
+  for (let i = def.min; i < S.owned; i++) {
+    if (S.moles.some(m => m.id === id && m.i === i)) continue;
+    if ((id === 'topo' || id === 'gusano') && !waitingUnit(i)) continue;
+    if (id === 'gas' && !S.units[i].length) continue;
+    out.push(i);
+  }
+  return out;
+}
+
+function spawnEnemy(id, i){
+  const def = ENEMIES[id];
+  if (isTrapped(id, i)) { S.caught++; toast(`¡La trampa del Túnel ${i + 1} atrapó a un ${def.name.toLowerCase()}!`); return; }
+  toast(`¡${def.name} llega al Túnel ${i + 1}!`);
   const el = document.createElement('div');
-  el.className = 'mole';
+  el.className = 'enemy ' + id;
   el.style.left = (TUN[i].side === 'r' ? 70 : 190) + 'px';
   document.querySelectorAll('.row .box')[i].appendChild(el);
-  S.moles.push({i, t:4, el});
+  const t = id === 'golem' ? 25 : id === 'gas' ? 12 : 4;
+  S.moles.push({id, i, t, el});
+  if (id === 'golem') S.blocked[i] = true;
+}
+
+function breakCart(u){
+  u.state = 'broken';
+  u.el.classList.add('broken');
+  toast(`¡Un gusano rompió un carrito en el Túnel ${u.i + 1}!`);
 }
 
 function moleUpdate(dt){
@@ -1206,29 +1256,53 @@ function moleUpdate(dt){
   if (S.eventT <= 0) {
     S.eventT = 180;
     S.eventLeft = 20;
-    toast('¡Invasión de topos! Durante 20 segundos llegarán más topos');
+    toast('¡Invasión de enemigos! Durante 20 segundos llegarán más');
   }
   if (S.eventLeft > 0) S.eventLeft -= dt;
 
+  // Efectos de los enemigos presentes
   S.moles.forEach(m => {
     m.t -= dt;
-    const u = waitingUnit(m.i);
-    if (m.t <= 0 || !u) { m.el.remove(); m.gone = true; return; }
-    const amt = Math.min(u.ore, 2 * dt);
-    u.ore -= amt;
-    S.stolen += amt;
-    u.el.querySelector('.cart span').style.height = (u.ore / cartCap(m.i) * 100) + '%';
+    let gone = m.t <= 0;
+    if (m.id === 'topo') {
+      const u = waitingUnit(m.i);
+      if (!u) gone = true;
+      else {
+        const amt = Math.min(u.ore, 2 * dt);
+        u.ore -= amt;
+        S.stolen += amt;
+        u.el.querySelector('.cart span').style.height = (u.ore / cartCap(m.i) * 100) + '%';
+      }
+    } else if (m.id === 'gusano') {
+      const u = waitingUnit(m.i);
+      if (!u) gone = true;
+      else {
+        u.dur -= 0.8 * dt;
+        if (u.dur <= 0) { u.dur = 0; breakCart(u); gone = true; }
+      }
+    } else if (m.id === 'gas') {
+      S.units[m.i].forEach(u => { u.sickT = 20; });
+    }
+    if (gone) {
+      m.el.remove();
+      m.gone = true;
+      if (m.id === 'golem') S.blocked[m.i] = false;
+    }
   });
   S.moles = S.moles.filter(m => !m.gone);
 
-  S.moleT -= dt;
-  if (S.moleT <= 0) {
-    S.moleT = S.eventLeft > 0 ? 4 : 25 + Math.random() * 20;
-    const cands = [];
-    for (let i = 4; i < S.owned; i++) if (waitingUnit(i) && !S.moles.some(m => m.i === i)) cands.push(i);
-    if (cands.length) spawnMole(cands[Math.floor(Math.random() * cands.length)]);
-    else S.moleT = 5;
-  }
+  // Aparición: más seguido en minas profundas y durante una invasión
+  const ev = S.eventLeft > 0 ? 0.25 : 1;
+  const depth = Math.max(0.4, 1 - 0.03 * (S.owned - 1));
+  ENEMY_IDS.forEach(id => {
+    S.eneT[id] -= dt;
+    if (S.eneT[id] > 0) return;
+    const def = ENEMIES[id];
+    S.eneT[id] = (def.every[0] + Math.random() * (def.every[1] - def.every[0])) * depth * ev;
+    const cands = enemyCandidates(id);
+    if (cands.length) spawnEnemy(id, cands[Math.floor(Math.random() * cands.length)]);
+    else S.eneT[id] = 5;
+  });
 }
 
 // ---------- BONO, PEDIDOS Y AJUSTES ----------
