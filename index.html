@@ -165,6 +165,21 @@ kbd{background:#2a1a0e;border:1px solid #8a6a3f;border-radius:4px;padding:0 5px;
 .left::-webkit-scrollbar-thumb,.right::-webkit-scrollbar-thumb{background:linear-gradient(#e0a24a,#8a4e1a);border:2px solid #2a1a0e;border-radius:6px}
 .left::-webkit-scrollbar-thumb:hover,.right::-webkit-scrollbar-thumb:hover{background:linear-gradient(#ffd561,#b86e1a)}
 .left::-webkit-scrollbar-button,.right::-webkit-scrollbar-button{display:none}
+/* Bono, pedidos y ajustes */
+.bsm{font-size:10px;font-weight:normal;color:#c9a870}
+.modal{position:absolute;inset:0;background:rgba(0,0,0,.55);z-index:70;display:flex;align-items:center;justify-content:center}
+.mbox{width:400px;max-height:520px;overflow-y:auto;background:linear-gradient(#4a3322,#2b1d12);border:2px solid #ffd24d;border-radius:12px;padding:14px 16px;box-shadow:0 8px 24px rgba(0,0,0,.6)}
+.mhead{display:flex;justify-content:space-between;align-items:center;font-size:18px;font-weight:bold;color:#ffd24d;margin-bottom:10px}
+.mclose{background:#3a2a1a;border:1px solid #7a5a36;color:#ffe2a6;border-radius:6px;width:28px;height:28px;cursor:pointer;font-size:16px}
+.ord{display:flex;align-items:center;gap:10px;background:linear-gradient(#5a3f28,#3a2818);border:2px solid #9a7447;border-radius:9px;padding:8px 10px;margin-bottom:8px}
+.ord .ot{flex:1;font-size:13px;color:#fff}
+.ord .ot small{display:block;color:#c9a870;font-size:11px;margin-top:2px}
+.bar2{height:8px;background:#1a0f08;border-radius:4px;margin-top:5px;overflow:hidden}
+.bar2 span{display:block;height:100%;background:linear-gradient(#ffe38a,#e6a020)}
+.mrow{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#3a2818;border:1px solid #7a5a36;border-radius:8px;padding:8px 10px;margin-bottom:8px;color:#f4e6cc;font-size:13px}
+.mbtn{background:linear-gradient(#ffd561,#e79a1b);border:2px solid #7a4a0a;border-radius:7px;padding:5px 12px;font-weight:bold;color:#2a1600;cursor:pointer;font-size:13px}
+.mbtn:disabled{background:#4a3a2a;color:#8a7a66;border-color:#2a1f14;cursor:default}
+.mbtn.danger{background:linear-gradient(#e06a5a,#9a2a1a);border-color:#4a0a0a;color:#fff}
 </style>
 </head>
 <body>
@@ -199,9 +214,9 @@ kbd{background:#2a1a0e;border:1px solid #8a6a3f;border-radius:4px;padding:0 5px;
     </div>
 
     <div class="bbtns">
-      <div class="bb"><span class="ic"></span>Bono<span class="dot"></span></div>
-      <div class="bb"><span class="ic"></span>Pedidos</div>
-      <div class="bb"><span class="ic"></span>Ajustes</div>
+      <div class="bb" id="btnBonus"><span class="ic"></span>Bono<span class="dot" id="bonusDot"></span><small id="bonusTxt" class="bsm"></small></div>
+      <div class="bb" id="btnOrders"><span class="ic"></span>Pedidos<span class="dot" id="ordersDot" style="display:none"></span></div>
+      <div class="bb" id="btnSettings"><span class="ic"></span>Ajustes</div>
     </div>
 
     <div class="hint">
@@ -266,6 +281,12 @@ kbd{background:#2a1a0e;border:1px solid #8a6a3f;border-radius:4px;padding:0 5px;
       </div>
     </div>
   </div>
+  <div id="modal" class="modal" style="display:none">
+    <div class="mbox">
+      <div class="mhead"><span id="mTitle"></span><button id="mClose" class="mclose">×</button></div>
+      <div id="mBody"></div>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -316,7 +337,8 @@ const S = {
   traps:[false,false,false,false,false], moles:[], moleT:30, stolen:0, caught:0,
   pickDur:[0,0,0,0,0], pickTier:[0,0,0,0,0], pickMult:[1,1,1,1,1],
   repairer:false, lRepT:0, cRepT:0, cartReinf:0,
-  goldBonus:[false,false,false,false,false], eventT:180, eventLeft:0
+  goldBonus:[false,false,false,false,false], eventT:180, eventLeft:0,
+  bonusT:60, sold:[0,0,0,0,0], orders:[], modal:null, modalKey:'', resetArmed:false
 };
 
 // ---------- DERIVED VALUES ----------
@@ -554,7 +576,7 @@ function wagonUpdate(dt){
     S.wT -= dt;
     if (S.wT <= 0) {
       let v = 0;
-      for (let i = 0; i < TUN.length; i++) v += S.wLoad[i] * price(i);
+      for (let i = 0; i < TUN.length; i++) { v += S.wLoad[i] * price(i); S.sold[i] += S.wLoad[i]; }
       S.coins += v;
       S.earn.push([S.time, v]);
       S.wLoad = [0,0,0,0,0];
@@ -950,6 +972,11 @@ function render(){
 
   $('#lift').classList.toggle('broken', S.lState === 'broken');
   renderCraft();
+  fillOrders();
+  $('#bonusTxt').textContent = S.bonusT > 0 ? fmtMMSS(S.bonusT) : 'Listo';
+  $('#bonusDot').style.display = S.bonusT <= 0 ? '' : 'none';
+  $('#ordersDot').style.display = S.orders.some(orderDone) ? '' : 'none';
+  renderModal();
 
   renderRows();
   renderRight();
@@ -1156,6 +1183,88 @@ function moleUpdate(dt){
   }
 }
 
+// ---------- BONO, PEDIDOS Y AJUSTES ----------
+const BONUS_COOLDOWN = 120;
+const bonusReward = () => 40 * S.owned;
+function fmtMMSS(s){ s = Math.ceil(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
+
+function claimBonus(){
+  if (S.bonusT > 0) { toast(`Bono disponible en ${fmtMMSS(S.bonusT)}`); return; }
+  const r = bonusReward();
+  S.coins += r;
+  S.bonusT = BONUS_COOLDOWN;
+  toast(`Bono: +$${short(r)}`);
+}
+
+function newOrder(){
+  const i = Math.floor(Math.random() * S.owned);
+  const need = 15 * (i + 1) + 5 * S.owned;
+  return {i, need, start: S.sold[i], reward: Math.round(need * price(i) * 2)};
+}
+function fillOrders(){ while (S.orders.length < 3) S.orders.push(newOrder()); }
+const orderHave = o => Math.min(o.need, S.sold[o.i] - o.start);
+const orderDone = o => S.sold[o.i] - o.start >= o.need;
+
+function claimOrder(idx){
+  const o = S.orders[idx];
+  if (!o || !orderDone(o)) return;
+  S.coins += o.reward;
+  S.orders.splice(idx, 1);
+  toast(`Pedido entregado: +$${short(o.reward)}`);
+  fillOrders();
+}
+
+function openModal(kind){
+  S.modal = kind;
+  S.modalKey = '';
+  S.resetArmed = false;
+  $('#modal').style.display = '';
+  renderModal();
+}
+function closeModal(){
+  S.modal = null;
+  $('#modal').style.display = 'none';
+}
+
+// Redibuja solo si el contenido cambió, para no perder clics
+function renderModal(){
+  if (!S.modal) return;
+  let html = '';
+  if (S.modal === 'orders') {
+    $('#mTitle').textContent = 'Pedidos';
+    html = S.orders.map((o, idx) => {
+      const have = orderHave(o), done = orderDone(o);
+      return `<div class="ord"><div class="ot">Entregar ${o.need} de ${TUN[o.i].name}
+        <small>Recompensa $${short(o.reward)} · ${have}/${o.need}</small>
+        <div class="bar2"><span style="width:${have / o.need * 100}%"></span></div></div>
+        <button class="mbtn" data-claim="${idx}" ${done ? '' : 'disabled'}>Entregar</button></div>`;
+    }).join('');
+  } else if (S.modal === 'settings') {
+    $('#mTitle').textContent = 'Ajustes';
+    html = `<div class="mrow"><span>Repetir tutorial</span><button class="mbtn" data-act="tut">Ver</button></div>
+      <div class="mrow"><span>Reiniciar partida</span><button class="mbtn danger" data-act="reset">${S.resetArmed ? '¿Seguro? Pulsa otra vez' : 'Reiniciar'}</button></div>
+      <div class="mrow"><span>Versión de prueba</span><span>Deep Dig</span></div>`;
+  }
+  if (html !== S.modalKey) { $('#mBody').innerHTML = html; S.modalKey = html; }
+}
+
+$('#btnBonus').addEventListener('click', claimBonus);
+$('#btnOrders').addEventListener('click', () => openModal('orders'));
+$('#btnSettings').addEventListener('click', () => openModal('settings'));
+$('#mClose').addEventListener('click', closeModal);
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+$('#mBody').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.claim !== undefined) claimOrder(Number(b.dataset.claim));
+  else if (b.dataset.act === 'tut') { closeModal(); tutOpen(); return; }
+  else if (b.dataset.act === 'reset') {
+    if (!S.resetArmed) { S.resetArmed = true; S.modalKey = ''; }
+    else { location.reload(); return; }
+  }
+  renderModal();
+});
+
 // ---------- LOOP ----------
 buildWS();
 buildRight();
@@ -1175,6 +1284,7 @@ function frame(now){
   cartRescueUpdate(dt);
   wagonUpdate(dt);
   moleUpdate(dt);
+  S.bonusT = Math.max(0, S.bonusT - dt);
   tutUpdate();
   acc += dt;
   if (acc >= 0.2) { acc = 0; render(); }
