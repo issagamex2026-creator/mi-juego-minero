@@ -180,6 +180,9 @@ kbd{background:#2a1a0e;border:1px solid #8a6a3f;border-radius:4px;padding:0 5px;
 .mbtn{background:linear-gradient(#ffd561,#e79a1b);border:2px solid #7a4a0a;border-radius:7px;padding:5px 12px;font-weight:bold;color:#2a1600;cursor:pointer;font-size:13px}
 .mbtn:disabled{background:#4a3a2a;color:#8a7a66;border-color:#2a1f14;cursor:default}
 .mbtn.danger{background:linear-gradient(#e06a5a,#9a2a1a);border-color:#4a0a0a;color:#fff}
+.adart{height:180px;border-radius:8px;background:repeating-linear-gradient(45deg,#7a4a1a 0 14px,#5a3412 14px 28px);border:2px solid #9a7447;display:flex;align-items:center;justify-content:center;color:#ffe2a6;font-weight:bold;letter-spacing:2px;font-size:16px;margin-bottom:10px}
+.adc{font-size:13px;color:#c9a870}
+.adtxt{font-size:12px;color:#c9a870;margin-bottom:10px;line-height:1.4}
 </style>
 </head>
 <body>
@@ -285,6 +288,14 @@ kbd{background:#2a1a0e;border:1px solid #8a6a3f;border-radius:4px;padding:0 5px;
     <div class="mbox">
       <div class="mhead"><span id="mTitle"></span><button id="mClose" class="mclose">×</button></div>
       <div id="mBody"></div>
+    </div>
+  </div>
+  <div id="ad" class="modal" style="display:none">
+    <div class="mbox">
+      <div class="mhead"><span>Anuncio</span><span id="adCount" class="adc"></span></div>
+      <div class="adart">ANUNCIO DE PRUEBA</div>
+      <div class="adtxt">Aquí aparecerá un anuncio real más adelante. Cierra el anuncio para recibir la recompensa.</div>
+      <div style="display:flex;justify-content:flex-end"><button id="adClose" class="mbtn" disabled>Espera</button></div>
     </div>
   </div>
 </div>
@@ -1183,16 +1194,53 @@ function moleUpdate(dt){
 }
 
 // ---------- BONO, PEDIDOS Y AJUSTES ----------
-const BONUS_COOLDOWN = 120;
+const BONUS_COOLDOWN = 3600;   // una hora
 const bonusReward = () => 40 * S.owned;
-function fmtMMSS(s){ s = Math.ceil(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
+function fmtMMSS(s){
+  s = Math.ceil(s);
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+  const pad = n => String(n).padStart(2, '0');
+  return h > 0 ? `${h}:${pad(m)}:${pad(sec)}` : `${m}:${pad(sec)}`;
+}
+
+// Anuncio simulado de 5 segundos. Más adelante, aquí se conectará un anuncio real.
+let adCb = null;
+function showAd(onDone){
+  if (adCb) return;
+  adCb = onDone;
+  let left = 5;
+  const btn = $('#adClose');
+  btn.disabled = true;
+  btn.textContent = 'Espera';
+  $('#adCount').textContent = `${left}s`;
+  $('#ad').style.display = '';
+  clearInterval(showAd.t);
+  showAd.t = setInterval(() => {
+    left--;
+    if (left > 0) { $('#adCount').textContent = `${left}s`; return; }
+    clearInterval(showAd.t);
+    $('#adCount').textContent = '';
+    btn.disabled = false;
+    btn.textContent = 'Cerrar y cobrar';
+  }, 1000);
+}
+$('#adClose').addEventListener('click', () => {
+  if ($('#adClose').disabled) return;
+  $('#ad').style.display = 'none';
+  const cb = adCb;
+  adCb = null;
+  if (cb) cb();
+});
 
 function claimBonus(){
+  if (adCb) return;
   if (S.bonusT > 0) { toast(`Bono disponible en ${fmtMMSS(S.bonusT)}`); return; }
-  const r = bonusReward();
-  S.coins += r;
-  S.bonusT = BONUS_COOLDOWN;
-  toast(`Bono: +$${short(r)}`);
+  showAd(() => {
+    const r = bonusReward();
+    S.coins += r;
+    S.bonusT = BONUS_COOLDOWN;
+    toast(`Bono: +$${short(r)}`);
+  });
 }
 
 function newOrder(){
