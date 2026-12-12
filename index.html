@@ -417,7 +417,7 @@ function emptyUnit(u){
     S.pickDur[u.i]--;
     if (S.pickDur[u.i] === 0) toast(`¡Se rompió el pico del Túnel ${u.i + 1}!`);
   }
-  u.dur--;
+  if (u.i >= 2) u.dur--;   // los carritos se desgastan desde el Túnel 3 (Estaño)
   if (u.dur <= 0) {
     u.state = 'broken';
     u.el.classList.add('broken');
