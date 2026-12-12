@@ -1,4 +1,4 @@
- <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="UTF-8">
@@ -121,14 +121,17 @@ kbd{background:#2a1a0e;border:1px solid #8a6a3f;border-radius:4px;padding:0 5px;
 .mults{display:flex;gap:4px}
 .mults button{background:#3a2a1a;border:1px solid #7a5a36;color:#e6d3ae;border-radius:5px;padding:3px 7px;font-weight:bold;font-size:11px;cursor:pointer}
 .mults button.on{background:linear-gradient(#ffd561,#e79a1b);color:#2a1600;border-color:#7a4a0a}
-#upList{display:flex;flex-direction:column;gap:8px}
+#upList{display:flex;flex-direction:column;gap:8px;flex:1;min-height:0;overflow-y:auto}
+.craft{display:flex;flex-direction:column;gap:6px;flex:none;border-top:2px solid #5a3f22;padding-top:8px}
+#craftList{display:flex;flex-direction:column;gap:8px}
+.craft-empty{font-size:11px;color:#c8a878}
 .up{display:flex;align-items:center;gap:6px;background:linear-gradient(#4a3322,#33230f);border:2px solid #8a6a3f;border-radius:9px;padding:6px 7px;box-shadow:inset 0 1px 0 rgba(255,220,160,.12)}
 .upic{width:32px;height:32px;border-radius:6px;flex:none;background:radial-gradient(#9a7448,#3a2614);border:2px solid #5a3f22}
 .utx{flex:1;min-width:0}
 .un{display:block;font-size:13px;color:#fff;line-height:1.2}
 .us{display:block;font-size:11px;color:#c8a878;line-height:1.3}
 .tag{font-size:8px;color:#9ee86a;font-weight:bold;letter-spacing:1px}
-.up[data-k="dig"] .tag{display:none}
+.up[data-k="dig"] .tag,.up[data-k^="tr"] .tag{display:none}
 
 /* ---------- TUTORIAL ---------- */
 #tut{position:absolute;inset:0;z-index:50;pointer-events:none}
@@ -144,6 +147,10 @@ kbd{background:#2a1a0e;border:1px solid #8a6a3f;border-radius:4px;padding:0 5px;
 .tut-skip{background:none;border:none;color:#c9a870;cursor:pointer;font-size:12px;text-decoration:underline}
 .tut-next{background:linear-gradient(#ffd561,#e79a1b);border:2px solid #7a4a0a;border-radius:7px;padding:6px 16px;font-weight:bold;color:#2a1600;cursor:pointer;font-size:14px}
 .tut-next:disabled{background:#4a3a2a;color:#8a7a66;border-color:#2a1f14;cursor:default}
+.trap{display:none;position:absolute;left:150px;bottom:12px;width:26px;height:10px;background:repeating-linear-gradient(90deg,#d0d0d0 0 4px,transparent 4px 7px);border-top:3px solid #7a7a7a;z-index:3}
+.box.trapped .trap{display:block}
+.mole{position:absolute;bottom:14px;width:30px;height:18px;background:#7a5230;border:2px solid #3a2208;border-radius:14px 14px 6px 6px;z-index:4;pointer-events:none;transition:left .4s}
+.mole::before{content:"";position:absolute;right:-4px;top:5px;width:6px;height:6px;border-radius:50%;background:#e8a0a0}
 .clicky{outline:3px dashed #ffd24d;outline-offset:3px;cursor:pointer}
 .tut-open{position:absolute;left:8px;top:8px;z-index:30;background:#2b1d12;border:2px solid #8a6a3f;color:#ffe2a6;border-radius:6px;padding:3px 9px;font-size:12px;cursor:pointer}
 </style>
@@ -226,6 +233,11 @@ kbd{background:#2a1a0e;border:1px solid #8a6a3f;border-radius:4px;padding:0 5px;
       </div>
     </div>
     <div id="upList"></div>
+    <div class="craft">
+      <div class="uhead"><b>CRAFTEO</b></div>
+      <div id="craftList"></div>
+      <div id="craftEmpty" class="craft-empty">Desbloquea el Túnel 5 para fabricar trampas.</div>
+    </div>
   </aside>
 
 
@@ -277,7 +289,8 @@ const S = {
   lift:1, wagon:1, ws:{copper:false, cables:false, wheels:false},
   lState:'idle', lT:0, lTarget:0, lRR:0, lCarry:0, lCarryI:0,
   wState:'idle', wT:0, wLoad:[0,0,0,0,0],
-  earn:[], liftKick:false, wKick:false
+  earn:[], liftKick:false, wKick:false,
+  traps:[false,false,false,false,false], moles:[], moleT:30, stolen:0, caught:0
 };
 
 // ---------- DERIVED VALUES ----------
@@ -550,18 +563,24 @@ function buildWS(){
 
 function buildRight(){
   const list = $('#upList');
-  ['lift', 'wagon', 't0', 't1', 't2', 't3', 't4', 'dig'].forEach(k => {
+  ['lift', 'wagon', 't0', 't1', 't2', 't3', 't4', 'tr0', 'tr1', 'tr2', 'tr3', 'tr4', 'dig'].forEach(k => {
     const d = document.createElement('div');
     d.className = 'up';
     d.dataset.k = k;
     d.innerHTML = `<div class="upic"></div><div class="utx"><b class="un"></b><span class="us"></span></div><span class="tag">AUTO</span><button class="ub"></button>`;
-    list.appendChild(d);
+    (k.startsWith('tr') ? $('#craftList') : list).appendChild(d);
+  });
+  $('#craftList').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    buyTrap(Number(b.closest('.up').dataset.k.slice(2)));
+    render();
   });
   list.addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) return;
     const k = b.closest('.up').dataset.k;
-    if (k === 'dig') buyTunnel(); else buyUp(k);
+    if (k === 'dig') buyTunnel(); else if (k.startsWith('tr')) buyTrap(Number(k.slice(2))); else buyUp(k);
     render();
   });
 }
@@ -578,6 +597,7 @@ function buildRows(){
         <div class="info"><div class="nm">${t.name}</div><div class="sub"><span class="lv"></span> · <span class="rt"></span></div></div>
         <div class="bar"><span></span></div>
         <div class="cnt"></div>
+        <i class="trap"></i>
         <div class="dig">
           <div class="dn">Túnel ${i + 1} · ${t.name}</div>
           <div class="ds">${t.sub}</div>
@@ -612,6 +632,7 @@ function renderRows(){
       row.querySelector('.rt').textContent = `${S.units[i].length} minero${S.units[i].length > 1 ? 's' : ''}`;
       row.querySelector('.bar span').style.width = (S.tx[i] / needXP(S.tl[i]) * 100) + '%';
       row.querySelector('.cnt').textContent = Math.floor(waiting) + ' esperando';
+      box.classList.toggle('trapped', !!S.traps[i]);
     } else {
       const btn = row.querySelector('.digbtn');
       const dsub = row.querySelector('.dsub');
@@ -641,6 +662,20 @@ function renderRight(){
         us.textContent = TUN[i].name;
         b.className = 'ub ' + (S.coins >= TUN[i].cost ? 'on' : 'off');
         b.textContent = `$${short(TUN[i].cost)}`;
+      }
+      return;
+    }
+
+    if (k.startsWith('tr')) {
+      const i = Number(k.slice(2));
+      const show = i >= 4 && i < S.owned && !S.traps[i];
+      d.style.display = show ? '' : 'none';
+      if (show) {
+        nm.textContent = `Trampa Túnel ${i + 1}`;
+        us.textContent = 'Atrapa topos';
+        const c = trapCost(i);
+        b.className = 'ub ' + (S.coins >= c ? 'on' : 'off');
+        b.textContent = `Fabricar $${short(c)}`;
       }
       return;
     }
@@ -702,6 +737,10 @@ function render(){
   $('.shaft').classList.toggle('clicky', S.lState === 'idle' && !liftAuto() && waiting);
   $('#wagon').classList.toggle('clicky', S.wState === 'idle' && !wagonAuto() && S.stock.some(v => v >= 1));
 
+  let canCraft = false;
+  for (let i = 4; i < S.owned; i++) if (!S.traps[i]) canCraft = true;
+  $('#craftEmpty').style.display = canCraft ? 'none' : '';
+
   renderRows();
   renderRight();
   renderWS();
@@ -746,6 +785,7 @@ const TUT_STEPS = [
    target:()=>document.querySelector('.row .bar')},
   {title:'Ayudantes', text:'Al llegar al nivel 10 aparece un ayudante. Otro se desbloquea cada 10 niveles.',
    target:()=>document.querySelector('.row .lv')},
+  {title:'Topos', text:'A partir del Túnel 5, unos topos pueden robar el mineral de los carritos que esperan. Fabrica una trampa en la sección de crafteo, debajo de las mejoras, para cada uno de esos túneles. Así el topo quedará atrapado.', target:null},
   {title:'Mejoras', text:'Usa las mejoras para acelerar el ascensor, el vagón y los carritos. Pulsa un botón cuando tengas dinero suficiente.',
    target:()=>document.querySelector('#upList .up')},
   {title:'Tu siguiente meta', text:'Cuando tengas el dinero, pulsa Cavar para abrir una nueva mina.',
@@ -849,6 +889,54 @@ function initTutorial(){
   if (!seen) tutOpen();
 }
 
+// ---------- TOPOS Y TRAMPAS (desde el Túnel 5) ----------
+const trapCost = i => Math.round(TUN[i].cost * 0.25);
+
+function buyTrap(i){
+  if (i < 4 || i >= S.owned || S.traps[i]) return;
+  const c = trapCost(i);
+  if (S.coins < c) return;
+  S.coins -= c;
+  S.traps[i] = true;
+  toast(`Trampa fabricada para el Túnel ${i + 1}`);
+}
+
+function waitingUnit(i){
+  return S.units[i].find(u => u.state === 'wait' && u.ore > 0);
+}
+
+function spawnMole(i){
+  if (S.traps[i]) { S.caught++; toast(`¡La trampa del Túnel ${i + 1} atrapó a un topo!`); return; }
+  toast(`¡Un topo roba mineral en el Túnel ${i + 1}!`);
+  const el = document.createElement('div');
+  el.className = 'mole';
+  el.style.left = (TUN[i].side === 'r' ? 70 : 190) + 'px';
+  document.querySelectorAll('.row .box')[i].appendChild(el);
+  S.moles.push({i, t:4, el});
+}
+
+function moleUpdate(dt){
+  S.moles.forEach(m => {
+    m.t -= dt;
+    const u = waitingUnit(m.i);
+    if (m.t <= 0 || !u) { m.el.remove(); m.gone = true; return; }
+    const amt = Math.min(u.ore, 2 * dt);
+    u.ore -= amt;
+    S.stolen += amt;
+    u.el.querySelector('.cart span').style.height = (u.ore / cartCap(m.i) * 100) + '%';
+  });
+  S.moles = S.moles.filter(m => !m.gone);
+
+  S.moleT -= dt;
+  if (S.moleT <= 0) {
+    S.moleT = 25 + Math.random() * 20;
+    const cands = [];
+    for (let i = 4; i < S.owned; i++) if (waitingUnit(i) && !S.moles.some(m => m.i === i)) cands.push(i);
+    if (cands.length) spawnMole(cands[Math.floor(Math.random() * cands.length)]);
+    else S.moleT = 5;
+  }
+}
+
 // ---------- LOOP ----------
 buildWS();
 buildRight();
@@ -865,6 +953,7 @@ function frame(now){
   for (let i = 0; i < S.owned; i++) S.units[i].forEach(u => unitUpdate(u, dt));
   liftUpdate(dt);
   wagonUpdate(dt);
+  moleUpdate(dt);
   tutUpdate();
   acc += dt;
   if (acc >= 0.2) { acc = 0; render(); }
