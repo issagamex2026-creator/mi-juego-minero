@@ -457,11 +457,26 @@ function repairerUpdate(dt){
   toast('El reparador arregló un carrito');
 }
 
+// Si no hay dinero para reparar los carritos rotos, una cuadrilla los arregla gratis tras 45 s
+function cartRescueUpdate(dt){
+  const n = brokenCount();
+  if (S.repairer || n === 0 || S.coins >= 40 * n) { S.cRescueT = 0; return; }
+  S.cRescueT = (S.cRescueT || 0) + dt;
+  if (S.cRescueT < 45) return;
+  S.cRescueT = 0;
+  S.units.forEach(list => list.forEach(u => {
+    if (u.state === 'broken') { u.dur = cartMax(); u.state = 'ready'; u.el.classList.remove('broken'); }
+  }));
+  toast('Cuadrilla de rescate: carritos reparados gratis');
+}
+
 function liftUpdate(dt){
   if (S.lState === 'broken') {
-    if (S.repairer) {
-      S.lRepT -= dt;
-      if (S.lRepT <= 0) { S.lState = 'idle'; toast('El reparador arregló el ascensor'); }
+    S.lRepT += dt;
+    if (S.repairer && S.lRepT >= 6) { S.lState = 'idle'; toast('El reparador arregló el ascensor'); }
+    else if (!S.repairer && S.lRepT >= 45 && S.coins < LIFT_REPAIR) {
+      S.lState = 'idle';
+      toast('Cuadrilla de rescate: ascensor reparado gratis');
     }
     return;
   }
@@ -473,8 +488,8 @@ function liftUpdate(dt){
       const i = (S.lRR + k) % S.owned;
       if (S.units[i].some(u => u.state === 'wait')) {
         S.lTarget = i; S.lRR = (i + 1) % S.owned;
-        if (Math.random() < 0.07) {
-          S.lState = 'broken'; S.lRepT = 6;
+        if (S.owned >= 3 && Math.random() < 0.07) {
+          S.lState = 'broken'; S.lRepT = 0;
           toast('¡El ascensor se averió!');
           return;
         }
@@ -1157,6 +1172,7 @@ function frame(now){
   for (let i = 0; i < S.owned; i++) S.units[i].forEach(u => unitUpdate(u, dt));
   liftUpdate(dt);
   repairerUpdate(dt);
+  cartRescueUpdate(dt);
   wagonUpdate(dt);
   moleUpdate(dt);
   tutUpdate();
