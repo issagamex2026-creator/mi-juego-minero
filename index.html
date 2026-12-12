@@ -1425,7 +1425,7 @@ $('#mBody').addEventListener('click', e => {
   else if (b.dataset.act === 'tut') { closeModal(); tutOpen(); return; }
   else if (b.dataset.act === 'reset') {
     if (!S.resetArmed) { S.resetArmed = true; S.modalKey = ''; }
-    else { location.reload(); return; }
+    else { noSave = true; try { localStorage.removeItem(SAVE_KEY); } catch (e) {} location.reload(); return; }
   }
   renderModal();
 });
@@ -1434,8 +1434,42 @@ $('#mBody').addEventListener('click', e => {
 buildWS();
 buildRight();
 buildRows();
-addUnit(0, false);   // the starting miner
 initTutorial();
+render();
+
+// ---------- GUARDADO LOCAL ----------
+const SAVE_KEY = 'minero_save_v1';
+const SAVE_FIELDS = ['coins','clicks','mult','owned','tl','tx','cart','lift','wagon','ws','stock','traps','pickDur','pickTier','pickMult','repairer','cartReinf','goldBonus','eventT','bonusT','sold','orders','stolen','caught','eneT','eTraps','blocked','time'];
+let noSave = false, saveT = 0;
+function saveGame(){
+  if (noSave) return;
+  try {
+    const data = {};
+    SAVE_FIELDS.forEach(k => data[k] = S[k]);
+    data.units = S.units.map(list => list.map(u => ({helper: !!u.helper, dur: u.dur, broken: u.state === 'broken'})));
+    localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+  } catch (e) {}
+}
+// Devuelve true si cargó una partida; si no hay partida válida, devuelve false
+function loadGame(){
+  let data = null;
+  try { data = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { return false; }
+  if (!data || !Array.isArray(data.units) || data.units.length !== NTUN) return false;
+  if (!Array.isArray(data.tl) || data.tl.length !== NTUN) return false;
+  SAVE_FIELDS.forEach(k => { if (data[k] !== undefined && data[k] !== null) S[k] = data[k]; });
+  S.moles = []; S.lState = 'idle'; S.wState = 'idle'; S.liftKick = false; S.wKick = false;
+  S.modal = null; S.modalKey = ''; S.resetArmed = false;
+  S.units = Array.from({length: NTUN}, () => []);
+  data.units.forEach((list, i) => (list || []).forEach(d => {
+    addUnit(i, !!d.helper);
+    const u = S.units[i][S.units[i].length - 1];
+    if (typeof d.dur === 'number') u.dur = d.dur;
+    if (d.broken) { u.state = 'broken'; u.el.classList.add('broken'); }
+  }));
+  return true;
+}
+window.addEventListener('pagehide', saveGame);
+if (!loadGame()) addUnit(0, false);   // partida guardada o el minero inicial
 render();
 
 let last = performance.now(), acc = 0;
@@ -1451,6 +1485,8 @@ function frame(now){
   moleUpdate(dt);
   S.bonusT = Math.max(0, S.bonusT - dt);
   tutUpdate();
+  saveT += dt;
+  if (saveT >= 5) { saveT = 0; saveGame(); }
   acc += dt;
   if (acc >= 0.2) { acc = 0; render(); }
   requestAnimationFrame(frame);
