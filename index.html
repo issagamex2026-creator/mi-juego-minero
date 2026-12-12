@@ -3,281 +3,125 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Minero de las Profundidades - Paso 2</title>
+<title>Minero de las Profundidades</title>
 <style>
-    /* --- CONFIGURACIÓN GENERAL --- */
-    * {
-        box-sizing: border-box;
-        margin: 0;
-        padding: 0;
-        font-family: 'Courier New', Courier, monospace;
-        user-select: none;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Courier New', Courier, monospace; user-select: none; }
+    body { background-color: #1a1a1a; color: #e0e0e0; display: flex; justify-content: center; align-items: center; height: 100vh; overflow: hidden; }
+    
+    .game-container { display: flex; width: 1200px; height: 700px; background-color: #2b2b2b; border: 4px solid #5a4a3a; border-radius: 8px; box-shadow: 0 0 20px rgba(0,0,0,0.8); overflow: hidden; }
 
-    body {
-        background-color: #1a1a1a;
-        color: #e0e0e0;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        height: 100vh;
-        overflow: hidden;
-    }
-
-    .game-container {
-        display: flex;
-        width: 1200px;
-        height: 700px;
-        background-color: #2b2b2b;
-        border: 4px solid #5a4a3a;
-        border-radius: 8px;
-        box-shadow: 0 0 20px rgba(0,0,0,0.8);
-    }
-
-    /* --- COLUMNA IZQUIERDA --- */
-    .col-left {
-        width: 280px;
-        background-color: #3e2f23;
-        border-right: 4px solid #5a4a3a;
-        display: flex;
-        flex-direction: column;
-        padding: 10px;
-        gap: 10px;
-    }
-
-    .panel-box {
-        background-color: #2a1f17;
-        border: 2px solid #6b5240;
-        border-radius: 6px;
-        padding: 10px;
-    }
-
-    .coin-box {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        color: #ffd700;
-    }
-
+    /* COLUMNA IZQUIERDA */
+    .col-left { width: 280px; background-color: #3e2f23; border-right: 4px solid #5a4a3a; display: flex; flex-direction: column; padding: 10px; gap: 10px; z-index: 10; }
+    .panel-box { background-color: #2a1f17; border: 2px solid #6b5240; border-radius: 6px; padding: 10px; }
+    .coin-box { display: flex; flex-direction: column; align-items: center; color: #ffd700; }
     .coin-box .amount { font-size: 24px; font-weight: bold; }
     .coin-box .rate { font-size: 12px; color: #a0a0a0; }
-
     .next-goal { font-size: 12px; }
-    .progress-bar-bg {
-        width: 100%;
-        height: 10px;
-        background-color: #111;
-        border: 1px solid #555;
-        margin-top: 5px;
-        border-radius: 3px;
-    }
-    .progress-bar-fill {
-        width: 0%; /* Empezará en 0 */
-        height: 100%;
-        background-color: #ffd700;
-        border-radius: 2px;
-        transition: width 0.3s;
-    }
-
+    .progress-bar-bg { width: 100%; height: 10px; background-color: #111; border: 1px solid #555; margin-top: 5px; border-radius: 3px; }
+    .progress-bar-fill { width: 0%; height: 100%; background-color: #ffd700; border-radius: 2px; transition: width 0.1s; }
     .workshop { flex-grow: 1; font-size: 12px; }
     .workshop-item { margin-bottom: 10px; padding: 5px; background: #3a2e25; border: 1px solid #5a4a3a; display: flex; justify-content: space-between; }
-
     .stats { font-size: 11px; color: #b0b0b0; }
     .stats-row { display: flex; justify-content: space-between; margin-bottom: 3px; }
-
     .bottom-buttons { display: flex; justify-content: space-between; gap: 5px; }
-    .bottom-btn {
-        flex: 1;
-        background-color: #5a4a3a;
-        border: 1px solid #8b7355;
-        color: #ffd700;
-        padding: 8px;
-        text-align: center;
-        font-size: 12px;
-        cursor: pointer;
-        border-radius: 4px;
-    }
+    .bottom-btn { flex: 1; background-color: #5a4a3a; border: 1px solid #8b7355; color: #ffd700; padding: 8px; text-align: center; font-size: 12px; cursor: pointer; border-radius: 4px; }
 
-    /* --- COLUMNA CENTRAL (LA MINA) --- */
-    .col-center {
-        flex-grow: 1;
-        background: linear-gradient(to bottom, #5c4033 0%, #2b1d14 100%);
-        position: relative;
+    /* COLUMNA CENTRAL (LA MINA) */
+    .col-center { flex-grow: 1; background: #3a2518; position: relative; display: flex; flex-direction: column; align-items: center; overflow: hidden; z-index: 1; }
+    
+    /* Superficie */
+    .surface { width: 100%; height: 120px; background: #5c2e2e; border-bottom: 4px solid #2a1f17; position: relative; overflow: hidden; z-index: 5;}
+    .sky { width: 100%; height: 100%; background: linear-gradient(to bottom, #d27d56, #8c3a3a); position: absolute; }
+    .rail { position: absolute; bottom: 20px; width: 100%; height: 4px; background: #444; }
+    
+    /* Vagón */
+    .cart { position: absolute; bottom: 24px; width: 40px; height: 25px; background: #8b5a2b; border: 2px solid #5a4a3a; border-radius: 4px; left: 20%; transition: left 3s linear; z-index: 10; }
+    .cart.loaded { background: #ffd700; }
+
+    /* Ascensor */
+    .shaft { position: absolute; top: 120px; bottom: 0; left: 50%; transform: translateX(-50%); width: 60px; background: #2b2b2b; border-left: 2px solid #555; border-right: 2px solid #555; z-index: 2; }
+    .elevator-platform { position: absolute; top: 0px; width: 56px; height: 20px; background: #777; border: 2px solid #999; transition: top 5s linear; z-index: 3;}
+    .elevator-cable { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; background: #888; z-index: 1; transform: translateX(-50%); }
+    
+    /* Túneles */
+    .tunnel { position: absolute; width: 320px; height: 100px; background: #1a110a; border: 3px solid #6b5240; border-radius: 8px; z-index: 3; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 10px; cursor: pointer; transition: border-color 0.2s; }
+    .tunnel:hover { border-color: #ffd700; }
+    .tunnel-left { left: 20px; top: 160px; }
+    .tunnel-right { right: 20px; top: 320px; }
+    .tunnel-locked { background: rgba(0,0,0,0.8); border-color: #333; cursor: not-allowed; }
+    .tunnel-locked::after { content: "🔒"; font-size: 30px; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); opacity: 0.5; }
+
+    /* EL MINERO */
+    .miner-character {
+        width: 24px;
+        height: 32px;
+        position: absolute;
+        bottom: 10px;
+        left: 20px;
         display: flex;
         flex-direction: column;
         align-items: center;
-        overflow: hidden;
+        transition: left 1s linear;
+        z-index: 4;
     }
+    .miner-head { width: 14px; height: 12px; background-color: #ffcc80; border-radius: 4px 4px 0 0; border: 1px solid #c68b59; position: relative; }
+    .miner-head::before { content: ''; position: absolute; top: -6px; left: -2px; width: 16px; height: 6px; background-color: #ffca28; border-radius: 4px 4px 0 0; border: 1px solid #b28704; }
+    .miner-body { width: 18px; height: 14px; background-color: #e65100; border-radius: 2px; border: 1px solid #b23c00; }
+    .miner-legs { width: 18px; height: 6px; display: flex; justify-content: space-between; }
+    .leg { width: 6px; height: 6px; background-color: #424242; border-radius: 0 0 2px 2px; }
 
-    .mine-shaft {
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        left: 50%;
-        transform: translateX(-50%);
-        width: 60px;
-        background-color: #444;
-        border-left: 2px solid #666;
-        border-right: 2px solid #666;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        z-index: 1;
-    }
+    /* Animaciones del Minero */
+    .picando { animation: swing 0.3s infinite alternate; }
+    @keyframes swing { from { transform: rotate(0deg); } to { transform: rotate(15deg); } }
 
-    .elevator { width: 50px; height: 80px; background-color: #777; border: 2px solid #999; margin-top: 100px; }
-    .wagon { width: 60px; height: 30px; background-color: #8b0000; border: 2px solid #a52a2a; margin-top: 10px; border-radius: 5px; }
+    /* Partículas */
+    .rock-particle { position: absolute; width: 6px; height: 6px; background-color: #aaa; border-radius: 2px; opacity: 0; z-index: 5; left: 50%; top: 50%; }
+    .cargando .rock-particle { animation: drop 0.5s infinite; }
+    @keyframes drop { 0% { transform: translateY(-20px); opacity: 1; } 100% { transform: translateY(0px); opacity: 0; } }
 
-    .tunnel {
-        position: absolute;
-        width: 350px;
-        height: 120px;
-        background-color: rgba(0, 0, 0, 0.4);
-        border: 3px solid #6b5240;
-        border-radius: 10px;
-        z-index: 2;
-        padding: 10px;
-        cursor: pointer;
-        transition: border-color 0.2s;
-    }
-    .tunnel:hover { border-color: #ffd700; } /* Brilla al pasar el ratón */
-    .tunnel.active { border-color: #ff9800; } /* Túnel trabajando */
+    .mineral-popup { position: absolute; top: -20px; right: 10px; background: #1a110a; border: 2px solid #6b5240; padding: 5px; border-radius: 5px; font-size: 10px; color: #fff; text-align: center; z-index: 4; pointer-events: none; }
+    
+    .dig-btn { position: absolute; bottom: 80px; background-color: #2a1f17; border: 2px solid #ffd700; padding: 10px 20px; text-align: center; border-radius: 8px; z-index: 5; cursor: pointer; transition: transform 0.1s; }
+    .dig-btn:active { transform: scale(0.95); }
+    .dig-btn h3 { font-size: 14px; color: #ffd700; margin-bottom: 2px; }
+    .dig-btn p { font-size: 10px; color: #aaa; }
+    .dig-btn .cost { color: #ffd700; font-weight: bold; font-size: 12px; margin-top: 5px; }
 
-    .tunnel-left { left: 20px; top: 150px; }
-    .tunnel-right { right: 20px; top: 300px; }
-
-    .tunnel-label {
-        position: absolute;
-        top: -15px;
-        left: 50%;
-        transform: translateX(-50%);
-        background-color: #3e2f23;
-        border: 1px solid #8b7355;
-        padding: 2px 10px;
-        border-radius: 10px;
-        font-size: 10px;
-        color: #ffd700;
-    }
-
-    .miner {
-        position: absolute;
-        width: 20px;
-        height: 20px;
-        background-color: #ff9800;
-        border-radius: 50%;
-        bottom: 20px;
-        transition: transform 0.1s;
-    }
-    /* Animación de los mineros picando */
-    .tunnel.active .miner { animation: picar 0.5s infinite alternate; }
-    @keyframes picar { from { transform: translateY(0); } to { transform: translateY(-5px); } }
-
-    .tunnel-action {
-        position: absolute;
-        bottom: 50px;
-        background-color: rgba(0,0,0,0.8);
-        border: 2px solid #ffd700;
-        padding: 10px 20px;
-        text-align: center;
-        border-radius: 8px;
-        z-index: 3;
-        cursor: pointer;
-    }
-
-    .tunnel-action h3 { font-size: 14px; margin-bottom: 5px; }
-    .tunnel-action p { font-size: 10px; color: #aaa; margin-bottom: 5px; }
-    .tunnel-action .cost { color: #ffd700; font-weight: bold; }
-    .tunnel-action:active { transform: scale(0.95); } /* Efecto de botón */
-
-    /* --- COLUMNA DERECHA --- */
-    .col-right {
-        width: 280px;
-        background-color: #2b2b2b;
-        border-left: 4px solid #5a4a3a;
-        display: flex;
-        flex-direction: column;
-        padding: 10px;
-        gap: 10px;
-    }
-
-    .upgrades-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        background-color: #1a1a1a;
-        padding: 5px;
-        border-radius: 4px;
-        font-size: 12px;
-    }
-
-    .multi-btns button {
-        background-color: #5a4a3a;
-        border: 1px solid #8b7355;
-        color: white;
-        padding: 2px 8px;
-        cursor: pointer;
-    }
-
+    /* COLUMNA DERECHA */
+    .col-right { width: 280px; background-color: #2b2b2b; border-left: 4px solid #5a4a3a; display: flex; flex-direction: column; padding: 10px; gap: 10px; z-index: 10; }
+    .upgrades-header { display: flex; justify-content: space-between; align-items: center; background-color: #1a1a1a; padding: 5px; border-radius: 4px; font-size: 12px; }
     .upgrade-list { display: flex; flex-direction: column; gap: 8px; }
-
-    .upgrade-item {
-        background-color: #3a2e25;
-        border: 2px solid #5a4a3a;
-        border-radius: 6px;
-        padding: 8px;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-    }
-
+    .upgrade-item { background-color: #3a2e25; border: 2px solid #5a4a3a; border-radius: 6px; padding: 8px; display: flex; justify-content: space-between; align-items: center; }
     .upgrade-info { font-size: 11px; }
     .upgrade-info strong { color: #ffd700; }
-    
-    .upgrade-btn {
-        background-color: #d4af37;
-        border: none;
-        color: #1a1a1a;
-        padding: 5px 10px;
-        font-weight: bold;
-        border-radius: 4px;
-        cursor: pointer;
-        font-size: 10px;
-    }
-    .upgrade-btn:disabled { background-color: #555; color: #888; cursor: not-allowed; }
+    .upgrade-btn { background-color: #d4af37; border: none; color: #1a1a1a; padding: 5px 10px; font-weight: bold; border-radius: 4px; cursor: pointer; font-size: 10px; }
 </style>
 </head>
 <body>
 
 <div class="game-container">
-    
-    <!-- COLUMNA IZQUIERDA -->
     <div class="col-left">
         <div class="panel-box coin-box">
             <span class="amount" id="display-coins">0</span>
             <span class="rate" id="display-rate">+0/s</span>
         </div>
-        
         <div class="panel-box next-goal">
             <strong>SIGUIENTE META</strong><br>
-            <span id="goal-text">Túnel 3: Estaño</span>
+            <span id="goal-text">Túnel 2: Cobre</span>
             <div class="progress-bar-bg"><div class="progress-bar-fill" id="goal-bar"></div></div>
-            <div style="text-align:right; font-size:10px; margin-top:2px;" id="goal-cost">$1K</div>
         </div>
-
         <div class="panel-box workshop">
             <strong>TALLER</strong>
             <div class="workshop-item"><span>Pulido de Cobre</span><span style="color:#ffd700">$461</span></div>
-            <div class="workshop-item"><span>Cables Engrasados</span><span style="color:#ffd700">$1.14K</span></div>
+            <div class="workshop-item"><span>Cables Engrosados</span><span style="color:#ffd700">$1.14K</span></div>
             <div class="workshop-item"><span>Ruedas Anchas</span><span style="color:#ffd700">$1.14K</span></div>
         </div>
-
         <div class="panel-box stats">
-            <div class="stats-row"><span>Túneles</span><span id="stat-tunnels">2 / 50</span></div>
+            <div class="stats-row"><span>Túneles</span><span id="stat-tunnels">1 / 50</span></div>
             <div class="stats-row"><span>Artilugios</span><span>1 / 52</span></div>
             <div class="stats-row"><span>Trampas</span><span>3</span></div>
-            <div class="stats-row"><span>Tiempo Jugado</span><span>0s</span></div>
+            <div class="stats-row"><span>Tiempo Jugado</span><span id="stat-time">0s</span></div>
         </div>
-
         <div class="bottom-buttons">
             <div class="bottom-btn">BONUS</div>
             <div class="bottom-btn">PEDIDOS</div>
@@ -285,165 +129,276 @@
         </div>
     </div>
 
-    <!-- COLUMNA CENTRAL -->
     <div class="col-center">
-        <div class="mine-shaft">
-            <div class="elevator"></div>
-            <div class="wagon"></div>
+        <div class="surface">
+            <div class="sky"></div>
+            <div class="rail"></div>
+            <div class="cart" id="surface-cart"></div>
         </div>
 
-        <!-- Túnel 1 (Activo por defecto) -->
-        <div class="tunnel tunnel-left active" id="tunnel-1" onclick="toggleTunnel(1)">
-            <div class="tunnel-label">Túnel 1 (Activo)</div>
-            <div class="miner" style="left: 50px;"></div>
-            <div class="miner" style="left: 100px;"></div>
-            <div class="miner" style="left: 150px;"></div>
+        <div class="shaft">
+            <div class="elevator-cable"></div>
+            <div class="elevator-platform" id="elevator" style="top: 0px;"></div>
         </div>
 
-        <!-- Túnel 2 (Bloqueado hasta comprar) -->
-        <div class="tunnel tunnel-right" id="tunnel-2" onclick="toggleTunnel(2)">
-            <div class="tunnel-label">Túnel 2 (Bloqueado)</div>
-            <div class="miner" style="left: 80px; display:none;"></div>
-            <div class="miner" style="left: 130px; display:none;"></div>
+        <!-- Túnel 1 -->
+        <div class="tunnel tunnel-left active" id="tunnel-1">
+            <div class="mineral-popup">Carbón<br>Nv <span id="lvl-coal-pop">1</span></div>
+            <div class="miner-character picando" id="miner-1" style="left: 280px;">
+                <div class="miner-head"></div>
+                <div class="miner-body"></div>
+                <div class="miner-legs"><div class="leg"></div><div class="leg"></div></div>
+                <div class="rock-particle" style="animation-delay: 0s;"></div>
+                <div class="rock-particle" style="animation-delay: 0.2s;"></div>
+            </div>
         </div>
 
-        <!-- Botón de Cavar Nuevo Túnel -->
-        <div class="tunnel-action" id="dig-action" onclick="buyTunnel()">
-            <h3>Túnel 3: Estaño</h3>
-            <p>Una nueva veta: más rica que la anterior</p>
-            <div class="cost">Cavar por <span id="dig-cost">$1K</span></div>
+        <!-- Túnel 2 -->
+        <div class="tunnel tunnel-right tunnel-locked" id="tunnel-2" onclick="buyTunnel()">
+            <div class="miner-character" id="miner-2" style="left: 280px; display:none;">
+                <div class="miner-head"></div>
+                <div class="miner-body"></div>
+                <div class="miner-legs"><div class="leg"></div><div class="leg"></div></div>
+            </div>
+        </div>
+        
+        <!-- Túnel 3 (Nuevo) -->
+        <div class="tunnel tunnel-left tunnel-locked" id="tunnel-3" style="left: 20px; top: 480px;" onclick="buyTunnel()">
+            <div class="miner-character" id="miner-3" style="left: 280px; display:none;">
+                <div class="miner-head"></div>
+                <div class="miner-body"></div>
+                <div class="miner-legs"><div class="leg"></div><div class="leg"></div></div>
+            </div>
+        </div>
+
+        <div class="dig-btn" id="dig-action" onclick="buyTunnel()">
+            <h3>Túnel 2: Cobre</h3>
+            <p>Una nueva veta</p>
+            <div class="cost" id="dig-cost">Cavar por $500</div>
         </div>
     </div>
 
-    <!-- COLUMNA DERECHA -->
     <div class="col-right">
         <div class="upgrades-header">
             <strong>MEJORAS</strong>
-            <div class="multi-btns">
-                <button>x1</button>
-                <button>x10</button>
-                <button style="color:#ffd700">MAX</button>
-            </div>
+            <div><button>x1</button> <button>x10</button> <button style="color:#ffd700">MAX</button></div>
         </div>
-
         <div class="upgrade-list">
-            <div class="upgrade-item">
-                <div class="upgrade-info"><strong>Ascensor</strong><br>Nv 12 - 443/s</div>
-                <button class="upgrade-btn">+10 $1.22K</button>
-            </div>
-            <div class="upgrade-item">
-                <div class="upgrade-info"><strong>Vagón</strong><br>Nv 1 - 16/s</div>
-                <button class="upgrade-btn">+10 $438</button>
-            </div>
-            <div class="upgrade-item">
-                <div class="upgrade-info"><strong>1. Carbón</strong><br>Nv 19 - 76/s</div>
-                <button class="upgrade-btn">+10 $3.46K</button>
-            </div>
-            <div class="upgrade-item">
-                <div class="upgrade-info"><strong>2. Cobre</strong><br>Nv 1 - 5.9/s</div>
-                <button class="upgrade-btn">+10 $1.3K</button>
-            </div>
+            <div class="upgrade-item"><div class="upgrade-info"><strong>Ascensor</strong><br>Nv <span id="lvl-lift">1</span></div><button class="upgrade-btn" id="btn-lift" onclick="buyUpgrade('lift', 50)">Mejorar $50</button></div>
+            <div class="upgrade-item"><div class="upgrade-info"><strong>Vagón</strong><br>Nv <span id="lvl-cart">1</span></div><button class="upgrade-btn" id="btn-cart" onclick="buyUpgrade('cart', 100)">Mejorar $100</button></div>
+            <div class="upgrade-item"><div class="upgrade-info"><strong>Minero (Carbón)</strong><br>Nv <span id="lvl-coal">1</span></div><button class="upgrade-btn" id="btn-coal" onclick="buyUpgrade('coal', 150)">Mejorar $150</button></div>
         </div>
     </div>
-
 </div>
 
 <script>
-    // --- ESTADO DEL JUEGO ---
-    const gameState = {
+    const state = {
         coins: 0,
-        coinsPerSecond: 0,
-        tunnelsOwned: 2,
-        activeTunnels: 1,
-        nextTunnelCost: 1000, // $1K
-        timePlayed: 0
+        tunnelsOwned: 1,
+        nextTunnelCost: 500,
+        timePlayed: 0,
+        upgrades: { lift: 1, cart: 1, coal: 1 },
+        
+        // Ahora hay un contenedor de mineral por túnel
+        mineral: { t1: 0, t2: 0, t3: 0 },
+        mineralInElevator: 0,
+        mineralInCart: 0,
+        
+        maxTunnelBuffer: 10,
+        maxLiftBuffer: 20,
+        maxCartBuffer: 50,
+        liftSpeed: 5, 
+        cartSpeed: 3,
+        minerProd: 1
     };
 
-    // Formatear números (ej: 1000 -> 1K, 1000000 -> 1M)
+    const elCoins = document.getElementById('display-coins');
+    const elElevator = document.getElementById('elevator');
+    const elCart = document.getElementById('surface-cart');
+
+    // Arrays con las posiciones Y de los túneles para el ascensor
+    const tunnelPositions = { 1: 160, 2: 320, 3: 480 };
+
+    // Lógica de Producción para TODOS los túneles desbloqueados
+    setInterval(() => {
+        if (document.getElementById('tunnel-1').classList.contains('active')) {
+            state.mineral.t1 += state.minerProd;
+            if (state.mineral.t1 > state.maxTunnelBuffer) state.mineral.t1 = state.maxTunnelBuffer;
+        }
+        if (state.tunnelsOwned >= 2 && document.getElementById('tunnel-2').classList.contains('active')) {
+            state.mineral.t2 += state.minerProd;
+            if (state.mineral.t2 > state.maxTunnelBuffer) state.mineral.t2 = state.maxTunnelBuffer;
+        }
+        if (state.tunnelsOwned >= 3 && document.getElementById('tunnel-3').classList.contains('active')) {
+            state.mineral.t3 += state.minerProd;
+            if (state.mineral.t3 > state.maxTunnelBuffer) state.mineral.t3 = state.maxTunnelBuffer;
+        }
+        
+        state.timePlayed++;
+        document.getElementById('stat-time').innerText = state.timePlayed + 's';
+        elCoins.innerText = formatNumber(state.coins);
+    }, 1000);
+
+    // --- LÓGICA DEL ASCENSOR (Recorre TODOS los túneles desbloqueados) ---
+    let liftState = 'superficie'; 
+    let currentTarget = 1; // Empieza yendo al túnel 1
+    let liftTimer = 0;
+
+    setInterval(() => {
+        if (liftState === 'superficie') {
+            // Busca si hay mineral en el túnel actual objetivo
+            let hasMineral = false;
+            if (currentTarget === 1 && state.mineral.t1 > 0) hasMineral = true;
+            if (currentTarget === 2 && state.mineral.t2 > 0) hasMineral = true;
+            if (currentTarget === 3 && state.mineral.t3 > 0) hasMineral = true;
+
+            if (hasMineral) {
+                liftState = 'bajando';
+                elElevator.style.transition = `top ${state.liftSpeed}s linear`;
+                elElevator.style.top = tunnelPositions[currentTarget] + 'px';
+                
+                setTimeout(() => { 
+                    liftState = 'cargando'; 
+                    liftTimer = 3; 
+                    
+                    // Animación del minero del túnel correspondiente
+                    const miner = document.getElementById('miner-' + currentTarget);
+                    const tunnel = document.getElementById('tunnel-' + currentTarget);
+                    if (miner) {
+                        miner.classList.remove('picando');
+                        miner.style.left = '20px'; // Camina a esperar
+                        setTimeout(() => miner.classList.add('cargando'), 1000); // Piedritas
+                    }
+
+                }, state.liftSpeed * 1000);
+            } else {
+                // Si no hay mineral, avanza al siguiente túnel disponible
+                currentTarget++;
+                if (currentTarget > state.tunnelsOwned) currentTarget = 1; // Reinicia ciclo
+            }
+        } 
+        else if (liftState === 'cargando') {
+            // Recoge el mineral
+            let amount = 0;
+            if (currentTarget === 1) { amount = Math.min(state.mineral.t1, state.maxLiftBuffer - state.mineralInElevator); state.mineral.t1 -= amount; }
+            if (currentTarget === 2) { amount = Math.min(state.mineral.t2, state.maxLiftBuffer - state.mineralInElevator); state.mineral.t2 -= amount; }
+            if (currentTarget === 3) { amount = Math.min(state.mineral.t3, state.maxLiftBuffer - state.mineralInElevator); state.mineral.t3 -= amount; }
+            
+            state.mineralInElevator += amount;
+            
+            liftTimer--;
+            if (liftTimer <= 0) {
+                // El minero vuelve a picar
+                const miner = document.getElementById('miner-' + currentTarget);
+                if (miner) {
+                    miner.classList.remove('cargando');
+                    miner.style.left = '280px'; // Vuelve a la derecha
+                    setTimeout(() => miner.classList.add('picando'), 1000);
+                }
+                
+                liftState = 'subiendo';
+                elElevator.style.transition = `top ${state.liftSpeed}s linear`;
+                elElevator.style.top = '0px'; 
+                
+                setTimeout(() => { 
+                    liftState = 'superficie'; 
+                    if (cartState === 'esperando_carga') {
+                        const amountToCart = Math.min(state.mineralInElevator, state.maxCartBuffer - state.mineralInCart);
+                        state.mineralInElevator -= amountToCart;
+                        state.mineralInCart += amountToCart;
+                    }
+                    // Avanza al siguiente túnel
+                    currentTarget++;
+                    if (currentTarget > state.tunnelsOwned) currentTarget = 1;
+                }, state.liftSpeed * 1000);
+            }
+        }
+    }, 1000);
+
+    // --- LÓGICA DEL VAGÓN ---
+    let cartState = 'esperando_carga'; 
+    let cartTimer = 0;
+
+    setInterval(() => {
+        if (cartState === 'esperando_carga') {
+            if (state.mineralInCart > 0) {
+                cartTimer++;
+                if (cartTimer >= 2) {
+                    cartState = 'viajando';
+                    elCart.style.transition = `left ${state.cartSpeed}s linear`;
+                    elCart.style.left = '80%';
+                    elCart.classList.add('loaded');
+                    cartTimer = 0;
+                    setTimeout(() => { cartState = 'entregando'; }, state.cartSpeed * 1000);
+                }
+            }
+        } 
+        else if (cartState === 'entregando') {
+            if (state.mineralInCart > 0) {
+                state.coins += state.mineralInCart * 10;
+                state.mineralInCart = 0;
+            }
+            cartState = 'regresando';
+            elCart.classList.remove('loaded');
+            elCart.style.transition = `left ${state.cartSpeed}s linear`;
+            elCart.style.left = '20%';
+            setTimeout(() => { cartState = 'esperando_carga'; }, state.cartSpeed * 1000);
+        }
+    }, 1000);
+
+    // --- COMPRAR TÚNELES ---
+    function buyTunnel() {
+        if (state.coins >= state.nextTunnelCost && state.tunnelsOwned < 3) {
+            state.coins -= state.nextTunnelCost;
+            state.tunnelsOwned++;
+            
+            const t = document.getElementById('tunnel-' + state.tunnelsOwned);
+            t.classList.remove('tunnel-locked');
+            t.classList.add('active');
+            
+            const m = document.getElementById('miner-' + state.tunnelsOwned);
+            m.style.display = 'flex';
+            m.classList.add('picando');
+            
+            document.getElementById('stat-tunnels').innerText = state.tunnelsOwned + ' / 50';
+            state.nextTunnelCost *= 3; // Sube el precio x3
+            
+            if (state.tunnelsOwned === 3) {
+                document.getElementById('dig-action').style.display = 'none';
+            } else {
+                document.getElementById('dig-cost').innerText = 'Cavar por $' + formatNumber(state.nextTunnelCost);
+                document.querySelector('.dig-btn h3').innerText = 'Túnel ' + (state.tunnelsOwned + 1) + ': Nuevo Mineral';
+            }
+        }
+    }
+
+    function buyUpgrade(type, cost) {
+        if (state.coins >= cost) {
+            state.coins -= cost;
+            state.upgrades[type]++;
+            
+            document.getElementById('lvl-' + type).innerText = state.upgrades[type];
+            if(type === 'coal') document.getElementById('lvl-coal-pop').innerText = state.upgrades[type];
+            
+            if (type === 'coal') {
+                state.minerProd = 1 + (state.upgrades.coal * 0.5);
+            } else if (type === 'lift') {
+                state.liftSpeed = Math.max(0.5, 5 - (state.upgrades.lift * 1)); 
+            } else if (type === 'cart') {
+                state.cartSpeed = Math.max(0.5, 3 - (state.upgrades.cart * 0.5));
+            }
+
+            const newCost = Math.floor(cost * 1.5);
+            event.target.innerText = `Mejorar $${newCost}`;
+            event.target.setAttribute('onclick', `buyUpgrade('${type}', ${newCost})`);
+        }
+    }
+
     function formatNumber(num) {
         if (num >= 1000000) return (num / 1000000).toFixed(2) + 'M';
         if (num >= 1000) return (num / 1000).toFixed(2) + 'K';
         return Math.floor(num).toString();
     }
-
-    // --- LÓGICA DE LOS TÚNELES ---
-    function toggleTunnel(id) {
-        if (id > gameState.tunnelsOwned) return; // No puedes usar túneles que no has comprado
-        
-        const tunnel = document.getElementById('tunnel-' + id);
-        if (tunnel.classList.contains('active')) {
-            tunnel.classList.remove('active');
-            tunnel.querySelector('.tunnel-label').innerText = `Túnel ${id} (Pausa)`;
-            gameState.activeTunnels--;
-        } else {
-            tunnel.classList.add('active');
-            tunnel.querySelector('.tunnel-label').innerText = `Túnel ${id} (Activo)`;
-            gameState.activeTunnels++;
-        }
-        updateUI();
-    }
-
-    // --- COMPRAR TÚNEL ---
-    function buyTunnel() {
-        if (gameState.coins >= gameState.nextTunnelCost) {
-            gameState.coins -= gameState.nextTunnelCost;
-            gameState.tunnelsOwned++;
-            
-            // Desbloquear el túnel 2 visualmente (el siguiente en la lista)
-            if (gameState.tunnelsOwned === 3) {
-                const t2 = document.getElementById('tunnel-2');
-                t2.querySelector('.tunnel-label').innerText = `Túnel 2 (Listo)`;
-                t2.querySelectorAll('.miner').forEach(m => m.style.display = 'block');
-            }
-
-            // Aumentar el costo del siguiente túnel
-            gameState.nextTunnelCost *= 5; 
-            updateUI();
-        }
-    }
-
-    // --- ACTUALIZAR INTERFAZ ---
-    function updateUI() {
-        // Monedas
-        document.getElementById('display-coins').innerText = formatNumber(gameState.coins);
-        
-        // Tasa por segundo (simplificada)
-        gameState.coinsPerSecond = gameState.activeTunnels * 15; // Cada túnel da 15/s
-        document.getElementById('display-rate').innerText = '+' + formatNumber(gameState.coinsPerSecond) + '/s';
-
-        // Estadísticas
-        document.getElementById('stat-tunnels').innerText = gameState.tunnelsOwned + ' / 50';
-
-        // Botón de cavar
-        document.getElementById('dig-cost').innerText = '$' + formatNumber(gameState.nextTunnelCost);
-        const digBtn = document.getElementById('dig-action');
-        if (gameState.coins < gameState.nextTunnelCost) {
-            digBtn.style.opacity = '0.5';
-        } else {
-            digBtn.style.opacity = '1';
-        }
-
-        // Barra de progreso
-        let progress = (gameState.coins / gameState.nextTunnelCost) * 100;
-        if (progress > 100) progress = 100;
-        document.getElementById('goal-bar').style.width = progress + '%';
-    }
-
-    // --- BUCLE PRINCIPAL (Se ejecuta cada segundo) ---
-    setInterval(() => {
-        // Sumar monedas automáticamente
-        gameState.coins += gameState.coinsPerSecond;
-        
-        // Sumar tiempo jugado
-        gameState.timePlayed++;
-        document.querySelector('.stats-row:nth-child(4) span:last-child').innerText = gameState.timePlayed + 's';
-
-        updateUI();
-    }, 1000);
-
-    // Iniciar juego
-    updateUI();
-
 </script>
 </body>
 </html>
