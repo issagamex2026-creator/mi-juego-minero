@@ -116,14 +116,15 @@ kbd{background:#2a1a0e;border:1px solid #8a6a3f;border-radius:4px;padding:0 5px;
 .toast.show{opacity:1}
 
 /* ---------- RIGHT PANEL ---------- */
-.right{background:linear-gradient(#2b1d12,#1c130b);border-left:2px solid #120b06;padding:10px;display:flex;flex-direction:column;gap:8px;overflow:hidden;z-index:6}
+.right{background:linear-gradient(#2b1d12,#1c130b);border-left:2px solid #120b06;padding:10px;display:flex;flex-direction:column;gap:8px;overflow-y:auto;z-index:6}
 .uhead{display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:bold;color:#ffe2a6;letter-spacing:1px}
 .mults{display:flex;gap:4px}
 .mults button{background:#3a2a1a;border:1px solid #7a5a36;color:#e6d3ae;border-radius:5px;padding:3px 7px;font-weight:bold;font-size:11px;cursor:pointer}
 .mults button.on{background:linear-gradient(#ffd561,#e79a1b);color:#2a1600;border-color:#7a4a0a}
-#upList{display:flex;flex-direction:column;gap:8px;flex:1;min-height:0;overflow-y:auto}
+#upList{display:flex;flex-direction:column;gap:8px;flex:none}
 .craft{display:flex;flex-direction:column;gap:6px;flex:none;border-top:2px solid #5a3f22;padding-top:8px}
 #craftList{display:flex;flex-direction:column;gap:8px}
+.craft .tag{display:none}
 .craft-empty{font-size:11px;color:#c8a878}
 .up{display:flex;align-items:center;gap:6px;background:linear-gradient(#4a3322,#33230f);border:2px solid #8a6a3f;border-radius:9px;padding:6px 7px;box-shadow:inset 0 1px 0 rgba(255,220,160,.12)}
 .upic{width:32px;height:32px;border-radius:6px;flex:none;background:radial-gradient(#9a7448,#3a2614);border:2px solid #5a3f22}
@@ -151,6 +152,8 @@ kbd{background:#2a1a0e;border:1px solid #8a6a3f;border-radius:4px;padding:0 5px;
 .box.trapped .trap{display:block}
 .mole{position:absolute;bottom:14px;width:30px;height:18px;background:#7a5230;border:2px solid #3a2208;border-radius:14px 14px 6px 6px;z-index:4;pointer-events:none;transition:left .4s}
 .mole::before{content:"";position:absolute;right:-4px;top:5px;width:6px;height:6px;border-radius:50%;background:#e8a0a0}
+.unit.broken .cart{background:#7a1f1f;border-color:#2a0a0a}
+.lift.broken{background:linear-gradient(#c04a4a,#6a1a1a);border-color:#3a0a0a}
 .clicky{outline:3px dashed #ffd24d;outline-offset:3px;cursor:pointer}
 .tut-open{position:absolute;left:8px;top:8px;z-index:30;background:#2b1d12;border:2px solid #8a6a3f;color:#ffe2a6;border-radius:6px;padding:3px 9px;font-size:12px;cursor:pointer}
 </style>
@@ -236,7 +239,6 @@ kbd{background:#2a1a0e;border:1px solid #8a6a3f;border-radius:4px;padding:0 5px;
     <div class="craft">
       <div class="uhead"><b>CRAFTEO</b></div>
       <div id="craftList"></div>
-      <div id="craftEmpty" class="craft-empty">Desbloquea el Túnel 5 para fabricar trampas.</div>
     </div>
   </aside>
 
@@ -266,7 +268,7 @@ const TUN = [
   {name:'Cobre', sub:'Una veta nueva de cobre',                  cost:100,   price:3,  up:150,  side:'l'},
   {name:'Estaño',    sub:'Una nueva veta, más rica que la anterior', cost:400,   price:8,  up:500,  side:'r'},
   {name:'Hierro',   sub:'Vetas pesadas en lo profundo',               cost:2000,  price:20, up:2000, side:'l'},
-  {name:'Plata', sub:'Rara y brillante',                       cost:10000, price:50, up:8000, side:'r'}
+  {name:'Oro', sub:'Metal precioso y brillante',                       cost:10000, price:50, up:8000, side:'r'}
 ];
 const TOPS = [140, 240, 340, 440, 540];   // row tops (px inside the mine)
 const LOAD = 0.6;                          // seconds the elevator spends loading
@@ -276,6 +278,18 @@ const WS = [
   {k:'cables', name:'Cables engrasados I', sub:'Velocidad del ascensor ×1.5',    cost:1140},
   {k:'wheels', name:'Ruedas anchas I',    sub:'Capacidad del vagón ×2',   cost:1140}
 ];
+
+const CART_DUR = 30, PICK_DUR = 60, LIFT_REPAIR = 200, HIRE_COST = 800;
+const pickCost = i => Math.round(TUN[i].cost * 0.3) + 100;
+const PICK_TIERS = [
+  {name:'Básico',    mult:1.5, dur:60},
+  {name:'Reforzado', mult:2,   dur:120},
+  {name:'Dorado',    mult:2.5, dur:200}
+];
+const cartMax = () => CART_DUR + 15 * S.cartReinf;
+const REINF_COST = lv => 300 * (lv + 1);
+const nextTier = i => Math.min(3, S.pickTier[i] + 1);
+const brokenCount = () => S.units.reduce((a, l) => a + l.filter(u => u.state === 'broken').length, 0);
 
 // ---------- STATE ----------
 const S = {
@@ -290,14 +304,17 @@ const S = {
   lState:'idle', lT:0, lTarget:0, lRR:0, lCarry:0, lCarryI:0,
   wState:'idle', wT:0, wLoad:[0,0,0,0,0],
   earn:[], liftKick:false, wKick:false,
-  traps:[false,false,false,false,false], moles:[], moleT:30, stolen:0, caught:0
+  traps:[false,false,false,false,false], moles:[], moleT:30, stolen:0, caught:0,
+  pickDur:[0,0,0,0,0], pickTier:[0,0,0,0,0], pickMult:[1,1,1,1,1],
+  repairer:false, lRepT:0, cRepT:0, cartReinf:0,
+  goldBonus:[false,false,false,false,false], eventT:180, eventLeft:0
 };
 
 // ---------- DERIVED VALUES ----------
 const needXP   = l => 2 + l;                                   // loads needed to level up
-const speedOf  = i => 1 + 0.1 * (S.tl[i] - 1);                 // character speed grows with level
+const speedOf  = i => (1 + 0.1 * (S.tl[i] - 1)) * (S.pickDur[i] > 0 ? S.pickMult[i] : 1);   // level and pick
 const cartCap  = i => 10 + 2 * (S.cart[i] - 1);
-const price    = i => TUN[i].price * (i === 1 && S.ws.copper ? 2 : 1);
+const price    = i => TUN[i].price * (i === 1 && S.ws.copper ? 2 : 1) * (S.goldBonus[i] ? 1.25 : 1);
 const liftTrip = () => Math.max(0.6, 3 - 0.25 * (S.lift - 1)) / (S.ws.cables ? 1.5 : 1);
 const wagonCap = () => 30 * S.wagon * (S.ws.wheels ? 2 : 1);
 const wagonTrip= () => Math.max(1.2, 2.5 - 0.12 * (S.wagon - 1));
@@ -343,7 +360,7 @@ function addUnit(i, helper){
   el.className = 'unit' + (TUN[i].side === 'l' ? ' rev' : '');
   el.innerHTML = '<div class="man"><i class="h"></i><i class="b"></i></div><div class="cart"><span></span></div>';
   box.appendChild(el);
-  const u = {i, helper, state:'ready', t:0, ore:0, kick:false, el};
+  const u = {i, helper, state:'ready', t:0, ore:0, kick:false, el, dur:cartMax()};
   el.style.left = xOf(u, 'near') + 'px';
   S.units[i].push(u);
 }
@@ -385,9 +402,18 @@ function unitUpdate(u, dt){
 function emptyUnit(u){
   u.ore = 0;
   u.el.querySelector('.cart span').style.height = '0%';
-  u.state = 'ready';
   S.tx[u.i]++;
   levelCheck(u.i);
+  if (S.pickDur[u.i] > 0) {
+    S.pickDur[u.i]--;
+    if (S.pickDur[u.i] === 0) toast(`¡Se rompió el pico del Túnel ${u.i + 1}!`);
+  }
+  u.dur--;
+  if (u.dur <= 0) {
+    u.state = 'broken';
+    u.el.classList.add('broken');
+    toast(`¡Se rompió un carrito en el Túnel ${u.i + 1}!`);
+  } else u.state = 'ready';
 }
 
 function levelCheck(i){
@@ -411,7 +437,25 @@ function setLift(top, dur){
   el.style.top = top + 'px';
 }
 
+function repairerUpdate(dt){
+  if (!S.repairer) return;
+  S.cRepT -= dt;
+  if (S.cRepT > 0) return;
+  const u = S.units.flat().find(x => x.state === 'broken');
+  if (!u) return;
+  u.dur = cartMax(); u.state = 'ready'; u.el.classList.remove('broken');
+  S.cRepT = 8;
+  toast('El reparador arregló un carrito');
+}
+
 function liftUpdate(dt){
+  if (S.lState === 'broken') {
+    if (S.repairer) {
+      S.lRepT -= dt;
+      if (S.lRepT <= 0) { S.lState = 'idle'; toast('El reparador arregló el ascensor'); }
+    }
+    return;
+  }
   if (S.lState === 'idle') {
     if (!liftAuto() && !S.liftKick) return;
     const kick = S.liftKick;
@@ -420,6 +464,11 @@ function liftUpdate(dt){
       const i = (S.lRR + k) % S.owned;
       if (S.units[i].some(u => u.state === 'wait')) {
         S.lTarget = i; S.lRR = (i + 1) % S.owned;
+        if (Math.random() < 0.07) {
+          S.lState = 'broken'; S.lRepT = 6;
+          toast('¡El ascensor se averió!');
+          return;
+        }
         S.lState = 'down'; S.lT = liftTrip();
         setLift(TOPS[i] - 101, S.lT);
         return;
@@ -494,6 +543,65 @@ function wagonUpdate(dt){
   }
 }
 
+// ---------- PICOS Y REPARACIONES ----------
+function buyPick(i){
+  if (i >= S.owned || S.pickDur[i] > 0) return;
+  const t = nextTier(i), c = pickCost(i) * t, tier = PICK_TIERS[t - 1];
+  if (S.coins < c) return;
+  S.coins -= c;
+  S.pickTier[i] = t;
+  S.pickDur[i] = tier.dur;
+  S.pickMult[i] = tier.mult;
+  toast(`Pico ${tier.name} de ${TUN[i].name} listo`);
+  if (t === 3 && !S.goldBonus[i]) {
+    S.goldBonus[i] = true;
+    const b = Math.round(TUN[i].cost * 0.5) + 200;
+    S.coins += b;
+    toast(`¡Mina de ${TUN[i].name} dorada! Bono $${short(b)} y +25% de precio`);
+  }
+}
+
+function buyReinforce(){
+  if (S.cartReinf >= 3 || S.coins < REINF_COST(S.cartReinf)) return;
+  S.coins -= REINF_COST(S.cartReinf);
+  S.cartReinf++;
+  toast(`Carritos reforzados: ${cartMax()} cargas`);
+}
+
+function repairLift(){
+  if (S.lState !== 'broken' || S.coins < LIFT_REPAIR) return;
+  S.coins -= LIFT_REPAIR;
+  S.lState = 'idle';
+  toast('Ascensor reparado');
+}
+
+function hireRepairer(){
+  if (S.repairer || S.coins < HIRE_COST) return;
+  S.coins -= HIRE_COST;
+  S.repairer = true;
+  toast('Reparador contratado: arregla el ascensor y los carritos');
+}
+
+function repairCarts(){
+  const n = brokenCount();
+  const c = 40 * n;
+  if (!n || S.coins < c) return;
+  S.coins -= c;
+  S.units.forEach(list => list.forEach(u => {
+    if (u.state === 'broken') { u.dur = cartMax(); u.state = 'ready'; u.el.classList.remove('broken'); }
+  }));
+  toast(`${n} carrito(s) reparado(s)`);
+}
+
+function craftAction(k){
+  if (k.startsWith('pk')) buyPick(Number(k.slice(2)));
+  else if (k.startsWith('tr')) buyTrap(Number(k.slice(2)));
+  else if (k === 'rcart') repairCarts();
+  else if (k === 'rlift') repairLift();
+  else if (k === 'hire') hireRepairer();
+  else if (k === 'refuerzo') buyReinforce();
+}
+
 // Clicks on the elevator and on the surface wagon (only matter while they are manual)
 $('.shaft').addEventListener('click', () => { if (S.lState === 'idle' && !liftAuto()) S.liftKick = true; });
 $('#wagon').addEventListener('click', () => { if (S.wState === 'idle' && !wagonAuto()) S.wKick = true; });
@@ -563,17 +671,17 @@ function buildWS(){
 
 function buildRight(){
   const list = $('#upList');
-  ['lift', 'wagon', 't0', 't1', 't2', 't3', 't4', 'tr0', 'tr1', 'tr2', 'tr3', 'tr4', 'dig'].forEach(k => {
+  ['lift', 'wagon', 't0', 't1', 't2', 't3', 't4', 'dig', 'pk0', 'pk1', 'pk2', 'pk3', 'pk4', 'tr0', 'tr1', 'tr2', 'tr3', 'tr4', 'rcart', 'rlift', 'refuerzo', 'hire'].forEach(k => {
     const d = document.createElement('div');
     d.className = 'up';
     d.dataset.k = k;
     d.innerHTML = `<div class="upic"></div><div class="utx"><b class="un"></b><span class="us"></span></div><span class="tag">AUTO</span><button class="ub"></button>`;
-    (k.startsWith('tr') ? $('#craftList') : list).appendChild(d);
+    (/^(pk|tr|rcart|rlift|refuerzo|hire)/.test(k) ? $('#craftList') : list).appendChild(d);
   });
   $('#craftList').addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) return;
-    buyTrap(Number(b.closest('.up').dataset.k.slice(2)));
+    craftAction(b.closest('.up').dataset.k);
     render();
   });
   list.addEventListener('click', e => {
@@ -696,6 +804,85 @@ function renderRight(){
   });
 }
 
+function renderCraft(){
+  document.querySelectorAll('#craftList .up').forEach(d => {
+    const k = d.dataset.k;
+    const nm = d.querySelector('.un'), us = d.querySelector('.us'), b = d.querySelector('button');
+    const show = on => { d.style.display = on ? '' : 'none'; };
+
+    if (k.startsWith('pk')) {
+      const i = Number(k.slice(2));
+      show(i < S.owned);
+      if (i >= S.owned) return;
+      const active = S.pickDur[i] > 0;
+      const t = nextTier(i), tier = PICK_TIERS[t - 1], c = pickCost(i) * t;
+      nm.textContent = `Pico ${tier.name} · ${TUN[i].name}`;
+      us.textContent = active
+        ? `Durabilidad ${S.pickDur[i]}/${PICK_TIERS[S.pickTier[i] - 1].dur} · ×${S.pickMult[i]}`
+        : `Sin pico · velocidad normal`;
+      b.className = 'ub ' + (!active && S.coins >= c ? 'on' : 'off');
+      b.textContent = active ? 'Activo' : `Fabricar $${short(c)}`;
+      return;
+    }
+    if (k.startsWith('tr')) {
+      const i = Number(k.slice(2));
+      const on = i >= 4 && i < S.owned && !S.traps[i];
+      show(on);
+      if (!on) return;
+      const c = trapCost(i);
+      nm.textContent = `Trampa Túnel ${i + 1}`;
+      us.textContent = 'Atrapa topos';
+      b.className = 'ub ' + (S.coins >= c ? 'on' : 'off');
+      b.textContent = `Fabricar $${short(c)}`;
+      return;
+    }
+    if (k === 'rcart') {
+      const n = brokenCount();
+      show(n > 0);
+      if (!n) return;
+      const c = 40 * n;
+      nm.textContent = 'Reparar carritos';
+      us.textContent = `${n} roto(s)`;
+      b.className = 'ub ' + (S.coins >= c ? 'on' : 'off');
+      b.textContent = `Reparar $${short(c)}`;
+      return;
+    }
+    if (k === 'refuerzo') {
+      show(S.cartReinf < 3);
+      if (S.cartReinf >= 3) return;
+      const c = REINF_COST(S.cartReinf);
+      nm.textContent = 'Reforzar carritos';
+      us.textContent = `${cartMax()} cargas · Nv ${S.cartReinf}/3`;
+      b.className = 'ub ' + (S.coins >= c ? 'on' : 'off');
+      b.textContent = `Reforzar $${short(c)}`;
+      return;
+    }
+    if (k === 'rlift') {
+      show(S.lState === 'broken');
+      if (S.lState !== 'broken') return;
+      nm.textContent = 'Reparar ascensor';
+      us.textContent = 'Averiado';
+      b.className = 'ub ' + (S.coins >= LIFT_REPAIR ? 'on' : 'off');
+      b.textContent = `Reparar $${short(LIFT_REPAIR)}`;
+      return;
+    }
+    if (k === 'hire') {
+      show(true);
+      if (S.repairer) {
+        nm.textContent = 'Reparador';
+        us.textContent = 'Contratado · repara todo';
+        b.className = 'ub off';
+        b.textContent = 'Activo';
+      } else {
+        nm.textContent = 'Contratar reparador';
+        us.textContent = 'Repara ascensor y carritos';
+        b.className = 'ub ' + (S.coins >= HIRE_COST ? 'on' : 'off');
+        b.textContent = `Contratar $${short(HIRE_COST)}`;
+      }
+    }
+  });
+}
+
 function renderWS(){
   document.querySelectorAll('.wk').forEach(d => {
     const w = WS.find(x => x.k === d.dataset.k);
@@ -737,9 +924,8 @@ function render(){
   $('.shaft').classList.toggle('clicky', S.lState === 'idle' && !liftAuto() && waiting);
   $('#wagon').classList.toggle('clicky', S.wState === 'idle' && !wagonAuto() && S.stock.some(v => v >= 1));
 
-  let canCraft = false;
-  for (let i = 4; i < S.owned; i++) if (!S.traps[i]) canCraft = true;
-  $('#craftEmpty').style.display = canCraft ? 'none' : '';
+  $('#lift').classList.toggle('broken', S.lState === 'broken');
+  renderCraft();
 
   renderRows();
   renderRight();
@@ -786,6 +972,7 @@ const TUT_STEPS = [
   {title:'Ayudantes', text:'Al llegar al nivel 10 aparece un ayudante. Otro se desbloquea cada 10 niveles.',
    target:()=>document.querySelector('.row .lv')},
   {title:'Topos', text:'A partir del Túnel 5, unos topos pueden robar el mineral de los carritos que esperan. Fabrica una trampa en la sección de crafteo, debajo de las mejoras, para cada uno de esos túneles. Así el topo quedará atrapado.', target:null},
+  {title:'Crafteo y reparaciones', text:'Fabrica picos en el crafteo para que tus mineros trabajen más rápido. Los carritos se desgastan y el ascensor puede averiarse: repáralos o contrata un reparador.', target:null},
   {title:'Mejoras', text:'Usa las mejoras para acelerar el ascensor, el vagón y los carritos. Pulsa un botón cuando tengas dinero suficiente.',
    target:()=>document.querySelector('#upList .up')},
   {title:'Tu siguiente meta', text:'Cuando tengas el dinero, pulsa Cavar para abrir una nueva mina.',
@@ -916,6 +1103,14 @@ function spawnMole(i){
 }
 
 function moleUpdate(dt){
+  if (S.owned >= 5) S.eventT -= dt;
+  if (S.eventT <= 0) {
+    S.eventT = 180;
+    S.eventLeft = 20;
+    toast('¡Invasión de topos! Durante 20 segundos llegarán más topos');
+  }
+  if (S.eventLeft > 0) S.eventLeft -= dt;
+
   S.moles.forEach(m => {
     m.t -= dt;
     const u = waitingUnit(m.i);
@@ -929,7 +1124,7 @@ function moleUpdate(dt){
 
   S.moleT -= dt;
   if (S.moleT <= 0) {
-    S.moleT = 25 + Math.random() * 20;
+    S.moleT = S.eventLeft > 0 ? 4 : 25 + Math.random() * 20;
     const cands = [];
     for (let i = 4; i < S.owned; i++) if (waitingUnit(i) && !S.moles.some(m => m.i === i)) cands.push(i);
     if (cands.length) spawnMole(cands[Math.floor(Math.random() * cands.length)]);
@@ -952,6 +1147,7 @@ function frame(now){
   S.time += dt;
   for (let i = 0; i < S.owned; i++) S.units[i].forEach(u => unitUpdate(u, dt));
   liftUpdate(dt);
+  repairerUpdate(dt);
   wagonUpdate(dt);
   moleUpdate(dt);
   tutUpdate();
