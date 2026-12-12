@@ -47,7 +47,12 @@ button{font-family:inherit}
 kbd{background:#2a1a0e;border:1px solid #8a6a3f;border-radius:4px;padding:0 5px;color:#ffe2a6;font-family:inherit;font-size:10px}
 
 /* ---------- MINE (CENTER) ---------- */
-.mine{position:relative;overflow:hidden;background:#3a2516}
+.mine{position:relative;overflow-x:hidden;overflow-y:auto;background:#3a2516}
+#world{position:relative;width:100%}
+.mine{scrollbar-width:thin;scrollbar-color:#8a6a3f #1a110a}
+.mine::-webkit-scrollbar{width:10px}
+.mine::-webkit-scrollbar-track{background:#1a110a;border-left:1px solid #5a3f22}
+.mine::-webkit-scrollbar-thumb{background:linear-gradient(#e0a24a,#8a4e1a);border:2px solid #2a1a0e;border-radius:6px}
 .strata{position:absolute;left:0;right:0;top:130px;bottom:0;background:
   radial-gradient(circle at 20% 30%,rgba(255,220,170,.10) 0 3px,transparent 4px) 0 0/38px 34px,
   radial-gradient(circle at 70% 60%,rgba(0,0,0,.28) 0 4px,transparent 5px) 0 0/52px 46px,
@@ -183,6 +188,7 @@ kbd{background:#2a1a0e;border:1px solid #8a6a3f;border-radius:4px;padding:0 5px;
 .adart{height:180px;border-radius:8px;background:repeating-linear-gradient(45deg,#7a4a1a 0 14px,#5a3412 14px 28px);border:2px solid #9a7447;display:flex;align-items:center;justify-content:center;color:#ffe2a6;font-weight:bold;letter-spacing:2px;font-size:16px;margin-bottom:10px}
 .adc{font-size:13px;color:#c9a870}
 .adtxt{font-size:12px;color:#c9a870;margin-bottom:10px;line-height:1.4}
+#tutOpen{left:258px;top:8px}
 </style>
 </head>
 <body>
@@ -229,6 +235,7 @@ kbd{background:#2a1a0e;border:1px solid #8a6a3f;border-radius:4px;padding:0 5px;
   </aside>
 
   <main class="mine" id="mine">
+<div id="world">
     <div class="strata"></div>
 
     <div class="surface">
@@ -248,10 +255,12 @@ kbd{background:#2a1a0e;border:1px solid #8a6a3f;border-radius:4px;padding:0 5px;
       <div class="cable"></div>
       <div class="lift" id="lift"></div>
     </div>
+  </div>
+  </main>
+
 
     <button id="tutOpen" class="tut-open" title="Repetir el tutorial" aria-label="Ayuda: repetir el tutorial">? Ayuda</button>
     <div class="toast" id="toast"></div>
-  </main>
 
   <aside class="right">
     <div class="uhead">
@@ -304,14 +313,36 @@ kbd{background:#2a1a0e;border:1px solid #8a6a3f;border-radius:4px;padding:0 5px;
 const $ = s => document.querySelector(s);
 
 // ---------- CONFIG ----------
-const TUN = [
-  {name:'Carbón',   sub:'Veta inicial',                         cost:0,     price:1,  up:50,   side:'r'},
-  {name:'Cobre', sub:'Una veta nueva de cobre',                  cost:100,   price:3,  up:150,  side:'l'},
-  {name:'Estaño',    sub:'Una nueva veta, más rica que la anterior', cost:400,   price:8,  up:500,  side:'r'},
-  {name:'Hierro',   sub:'Vetas pesadas en lo profundo',               cost:2000,  price:20, up:2000, side:'l'},
-  {name:'Oro', sub:'Metal precioso y brillante',                       cost:10000, price:50, up:8000, side:'r'}
+const MINE_DATA = [
+  ['Carbón','Veta inicial',0,1],
+  ['Cobre','Una veta nueva de cobre',100,3],
+  ['Estaño','Una nueva veta, más rica que la anterior',400,8],
+  ['Hierro','Vetas pesadas en lo profundo',2000,20],
+  ['Oro','Metal precioso y brillante',10000,50],
+  ['Plata','Metal precioso, suave y brillante',25000,90],
+  ['Platino','Metal precioso, muy resistente',60000,160],
+  ['Cuarzo','Cristal común y abundante',150000,280],
+  ['Amatista','Cristal violeta de energía suave',400000,500],
+  ['Titanio','Metal ligero y muy fuerte',900000,850],
+  ['Zafiro','Cristal azul profundo',2000000,1400],
+  ['Esmeralda','Cristal verde muy valioso',5000000,2300],
+  ['Rubí','Cristal rojo ardiente',12000000,3800],
+  ['Voidtonium','Mineral del vacío, inestable',30000000,6000],
+  ['Diamante','Cristal casi indestructible',70000000,9500],
+  ['Ópalo','Cristal que cambia de color',160000000,15000],
+  ['Cristal del vacío','Cristal que absorbe la luz',400000000,24000],
+  ['Voidtonium profundo','Mineral del vacío, muy denso',900000000,38000],
+  ['Materia oscura','Roca que no refleja nada',2000000000,60000],
+  ['Núcleo estelar','El mineral más valioso del mundo',5000000000,95000]
 ];
-const TOPS = [140, 240, 340, 440, 540];   // row tops (px inside the mine)
+const NTUN = MINE_DATA.length;
+const fillArr = v => Array(NTUN).fill(v);
+const TUN = MINE_DATA.map(([name, sub, cost, price], i) => ({
+  name, sub, cost, price, up: Math.max(50, Math.round(cost * 0.5)), side: i % 2 === 0 ? 'r' : 'l'
+}));
+const TOPS = TUN.map((_, i) => 140 + i * 100);   // row tops (px inside the mine)
+const UP_KEYS = ['lift', 'wagon', ...TUN.map((_, i) => 't' + i), 'dig'];
+const CRAFT_KEYS = [...TUN.map((_, i) => 'pk' + i), ...TUN.map((_, i) => 'tr' + i), 'rcart', 'rlift', 'refuerzo', 'hire'];
 const LOAD = 0.6;                          // seconds the elevator spends loading
 const HOME_X = 300, HOUSE_X = 30;          // surface wagon: near the shaft / the casita
 const WS = [
@@ -336,21 +367,23 @@ const brokenCount = () => S.units.reduce((a, l) => a + l.filter(u => u.state ===
 const S = {
   coins:0, time:0, clicks:0, mult:1,
   owned:1,
-  tl:[1,0,0,0,0],          // miner level per tunnel (XP level)
-  tx:[0,0,0,0,0],          // XP progress per tunnel
-  cart:[1,0,0,0,0],        // cart upgrade level per tunnel
-  units:[[],[],[],[],[]],  // miners + helpers in each tunnel
-  stock:[0,0,0,0,0],       // ore dumped at the surface, waiting for the wagon
+  tl:fillArr(0),          // miner level per tunnel (XP level)
+  tx:fillArr(0),          // XP progress per tunnel
+  cart:fillArr(0),        // cart upgrade level per tunnel
+  units:Array.from({length:NTUN},()=>[]),  // miners + helpers in each tunnel
+  stock:fillArr(0),       // ore dumped at the surface, waiting for the wagon
   lift:1, wagon:1, ws:{copper:false, cables:false, wheels:false},
   lState:'idle', lT:0, lTarget:0, lRR:0, lCarry:0, lCarryI:0,
-  wState:'idle', wT:0, wLoad:[0,0,0,0,0],
+  wState:'idle', wT:0, wLoad:fillArr(0),
   earn:[], liftKick:false, wKick:false,
-  traps:[false,false,false,false,false], moles:[], moleT:30, stolen:0, caught:0,
-  pickDur:[0,0,0,0,0], pickTier:[0,0,0,0,0], pickMult:[1,1,1,1,1],
+  traps:fillArr(false), moles:[], moleT:30, stolen:0, caught:0,
+  pickDur:fillArr(0), pickTier:fillArr(0), pickMult:fillArr(1),
   repairer:false, lRepT:0, cRepT:0, cartReinf:0,
-  goldBonus:[false,false,false,false,false], eventT:180, eventLeft:0,
-  bonusT:60, sold:[0,0,0,0,0], orders:[], modal:null, modalKey:'', resetArmed:false
+  goldBonus:fillArr(false), eventT:180, eventLeft:0,
+  bonusT:60, sold:fillArr(0), orders:[], modal:null, modalKey:'', resetArmed:false
 };
+S.tl[0] = 1;
+S.cart[0] = 1;
 
 // ---------- DERIVED VALUES ----------
 const needXP   = l => 2 + l;                                   // loads needed to level up
@@ -368,6 +401,7 @@ function short(n){
   n = Math.floor(n);
   if (n < 1000) return String(n);
   if (n < 1e6) { const x = n / 1000; return String(parseFloat(x >= 10 ? x.toFixed(0) : x.toFixed(2))) + 'K'; }
+  if (n >= 1e9) return String(parseFloat((n / 1e9).toFixed(2))) + 'B';
   return String(parseFloat((n / 1e6).toFixed(2))) + 'M';
 }
 
@@ -477,6 +511,7 @@ function setLift(top, dur){
   const el = $('#lift');
   el.style.transition = `top ${dur}s linear`;
   el.style.top = top + 'px';
+  $('#mine').scrollTo({top: Math.max(0, 130 + top - 200), behavior: 'smooth'});
 }
 
 function repairerUpdate(dt){
@@ -531,7 +566,7 @@ function liftUpdate(dt){
       toast('¡El ascensor se averió!');
       return;
     }
-    S.lRoute = route; S.lStop = 0; S.lCarryArr = [0, 0, 0, 0, 0];
+    S.lRoute = route; S.lStop = 0; S.lCarryArr = fillArr(0);
     startStop();
   } else if (S.lState === 'down') {
     S.lT -= dt;
@@ -572,7 +607,7 @@ function wagonUpdate(dt){
     S.wKick = false;
     if (stock >= 1) {
       let need = wagonCap();
-      S.wLoad = [0,0,0,0,0];
+      S.wLoad = fillArr(0);
       for (let i = S.owned - 1; i >= 0 && need > 0; i--) {
         const t = Math.min(S.stock[i], need);
         S.stock[i] -= t; S.wLoad[i] += t; need -= t;
@@ -589,7 +624,7 @@ function wagonUpdate(dt){
       for (let i = 0; i < TUN.length; i++) { v += S.wLoad[i] * price(i); S.sold[i] += S.wLoad[i]; }
       S.coins += v;
       S.earn.push([S.time, v]);
-      S.wLoad = [0,0,0,0,0];
+      S.wLoad = fillArr(0);
       S.wState = 'back'; S.wT = wagonTrip();
       moveWagon(HOME_X, S.wT);
     }
@@ -727,7 +762,7 @@ function buildWS(){
 
 function buildRight(){
   const list = $('#upList');
-  ['lift', 'wagon', 't0', 't1', 't2', 't3', 't4', 'dig', 'pk0', 'pk1', 'pk2', 'pk3', 'pk4', 'tr0', 'tr1', 'tr2', 'tr3', 'tr4', 'rcart', 'rlift', 'refuerzo', 'hire'].forEach(k => {
+  UP_KEYS.concat(CRAFT_KEYS).forEach(k => {
     const d = document.createElement('div');
     d.className = 'up';
     d.dataset.k = k;
@@ -750,7 +785,8 @@ function buildRight(){
 }
 
 function buildRows(){
-  const mine = $('#mine');
+  const mine = $('#world');
+  $('#world').style.height = (TOPS[NTUN - 1] + 240) + 'px';
   TUN.forEach((t, i) => {
     const r = document.createElement('div');
     r.className = 'row ' + t.side;
