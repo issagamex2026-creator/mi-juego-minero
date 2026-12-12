@@ -531,11 +531,13 @@ function levelCheck(i){
 }
 
 // ---------- ELEVATOR ----------
-function setLift(top, dur){
+function setLift(top, dur, follow = true){
   const el = $('#lift');
   el.style.transition = `top ${dur}s linear`;
   el.style.top = top + 'px';
-  // Solo desplaza la mina si el ascensor queda fuera de la vista; así la barra no se mueve en cada viaje
+  // Al subir (follow=false) no se mueve la barra, para no pelear con el scroll del jugador
+  if (!follow) return;
+  // Solo desplaza la mina si el ascensor queda fuera de la vista al bajar a una mina
   const m = $('#mine');
   const view = m.clientHeight || 400;
   const y = 130 + top;
@@ -609,7 +611,7 @@ function liftUpdate(dt){
         if (u.state === 'wait') { S.lCarryArr[i] += u.ore; emptyUnit(u); }
       });
       if (S.lStop + 1 < S.lRoute.length) { S.lStop++; startStop(); }
-      else { S.lState = 'up'; S.lT = liftTrip(); setLift(0, S.lT); }
+      else { S.lState = 'up'; S.lT = liftTrip(); setLift(0, S.lT, false); }
     }
   } else if (S.lState === 'up') {
     S.lT -= dt;
