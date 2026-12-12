@@ -3,402 +3,882 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Minero de las Profundidades</title>
+<title>Minero Profundo</title>
 <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Courier New', Courier, monospace; user-select: none; }
-    body { background-color: #1a1a1a; color: #e0e0e0; display: flex; justify-content: center; align-items: center; height: 100vh; overflow: hidden; }
-    
-    .game-container { display: flex; width: 1200px; height: 700px; background-color: #2b2b2b; border: 4px solid #5a4a3a; border-radius: 8px; box-shadow: 0 0 20px rgba(0,0,0,0.8); overflow: hidden; }
+*{box-sizing:border-box;margin:0;padding:0;user-select:none}
+html,body{height:100%}
+body{background:#0e0a07;display:flex;align-items:center;justify-content:center;font-family:"Trebuchet MS","Segoe UI",Ubuntu,Arial,sans-serif;color:#f4e6cc;overflow:hidden}
+button{font-family:inherit}
 
-    /* COLUMNA IZQUIERDA */
-    .col-left { width: 280px; background-color: #3e2f23; border-right: 4px solid #5a4a3a; display: flex; flex-direction: column; padding: 10px; gap: 10px; z-index: 10; }
-    .panel-box { background-color: #2a1f17; border: 2px solid #6b5240; border-radius: 6px; padding: 10px; }
-    .coin-box { display: flex; flex-direction: column; align-items: center; color: #ffd700; }
-    .coin-box .amount { font-size: 24px; font-weight: bold; }
-    .coin-box .rate { font-size: 12px; color: #a0a0a0; }
-    .next-goal { font-size: 12px; }
-    .progress-bar-bg { width: 100%; height: 10px; background-color: #111; border: 1px solid #555; margin-top: 5px; border-radius: 3px; }
-    .progress-bar-fill { width: 0%; height: 100%; background-color: #ffd700; border-radius: 2px; transition: width 0.1s; }
-    .workshop { flex-grow: 1; font-size: 12px; }
-    .workshop-item { margin-bottom: 10px; padding: 5px; background: #3a2e25; border: 1px solid #5a4a3a; display: flex; justify-content: space-between; }
-    .stats { font-size: 11px; color: #b0b0b0; }
-    .stats-row { display: flex; justify-content: space-between; margin-bottom: 3px; }
-    .bottom-buttons { display: flex; justify-content: space-between; gap: 5px; }
-    .bottom-btn { flex: 1; background-color: #5a4a3a; border: 1px solid #8b7355; color: #ffd700; padding: 8px; text-align: center; font-size: 12px; cursor: pointer; border-radius: 4px; }
+#game{width:1192px;height:640px;display:grid;grid-template-columns:250px 1fr 246px;background:#2a1c12;position:relative;overflow:hidden;border-radius:6px;flex:none}
 
-    /* COLUMNA CENTRAL (LA MINA) */
-    .col-center { flex-grow: 1; background: #3a2518; position: relative; display: flex; flex-direction: column; align-items: center; overflow: hidden; z-index: 1; }
-    
-    /* Superficie */
-    .surface { width: 100%; height: 120px; background: #5c2e2e; border-bottom: 4px solid #2a1f17; position: relative; overflow: hidden; z-index: 5;}
-    .sky { width: 100%; height: 100%; background: linear-gradient(to bottom, #d27d56, #8c3a3a); position: absolute; }
-    .rail { position: absolute; bottom: 20px; width: 100%; height: 4px; background: #444; }
-    
-    /* Vagón */
-    .cart { position: absolute; bottom: 24px; width: 40px; height: 25px; background: #8b5a2b; border: 2px solid #5a4a3a; border-radius: 4px; left: 20%; transition: left 3s linear; z-index: 10; }
-    .cart.loaded { background: #ffd700; }
+/* ---------- LEFT PANEL ---------- */
+.left{background:linear-gradient(#3d2a1b,#22170f);border-right:2px solid #120b06;padding:10px 10px 8px;display:flex;flex-direction:column;gap:8px;z-index:6}
+.title{font-size:26px;font-weight:900;letter-spacing:2px;color:#ffb84d;text-shadow:0 2px 0 #5a2a00,0 0 8px rgba(255,140,0,.35);padding:2px 4px 0}
+.card{background:linear-gradient(#5a3f28,#3a2818);border:2px solid #9a7447;border-radius:10px;box-shadow:inset 0 1px 0 rgba(255,220,160,.18),0 3px 6px rgba(0,0,0,.45);padding:8px 10px}
+.coinbox{display:flex;align-items:center;gap:10px;padding:6px 10px}
+.coinic{width:36px;height:36px;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 35%,#fff3b0,#d8a22a 55%,#8a5a10);border:2px solid #5a3a08;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
+#coins{font-size:30px;font-weight:bold;color:#fff;line-height:1;text-shadow:0 2px 0 #000}
+#rate{font-size:14px;color:#9ee86a;font-weight:bold}
+.lbl{font-size:10px;letter-spacing:1px;color:#d9b77f;font-weight:bold}
+.goalT{font-size:15px;font-weight:bold;color:#fff;margin-top:2px}
+.gbar{height:10px;background:#1a0f08;border:1px solid #2e1d10;border-radius:4px;margin:6px 0 4px;overflow:hidden}
+#gfill{display:block;height:100%;width:0;background:linear-gradient(#ffe38a,#e6a020);transition:width .3s}
+.ginfo{font-size:11px;color:#c9a870}
+.wh{display:flex;justify-content:space-between;font-size:12px;color:#ffe2a6;letter-spacing:1px}
+.wh span{color:#c9a870;font-size:11px}
+.wk{display:flex;align-items:center;gap:8px;background:linear-gradient(#4a3322,#33230f);border:1px solid #7a5a36;border-radius:8px;padding:5px;margin-top:6px}
+.wkic{width:40px;height:40px;border-radius:6px;flex:none;background:radial-gradient(#9a7448,#3a2614);border:2px solid #5a3f22}
+.wkt{flex:1;font-size:12px;color:#fff;min-width:0}
+.wkt small{display:block;color:#c8a878;font-size:11px}
+.wkb,.ub{background:linear-gradient(#3a2a1a,#2a1d10);border:1px solid #6a4e2a;border-radius:6px;padding:4px 6px;color:#ffe2a6;font-size:11px;font-weight:bold;cursor:pointer;text-align:center;min-width:58px;flex:none}
+.wkb.on,.ub.on{background:linear-gradient(#ffd561,#e79a1b);color:#2a1600;border-color:#7a4a0a}
+.wkb.off,.ub.off{color:#8a7a66;cursor:default}
+.ub small{display:block;font-size:10px;font-weight:normal}
+.stats{font-size:12px}
+.srow{display:flex;justify-content:space-between;padding:3px 2px;color:#f0dcb6}
+.srow b{color:#fff}
+.bbtns{display:flex;gap:6px;margin-top:auto}
+.bb{flex:1;height:58px;border-radius:10px;background:linear-gradient(#5a4029,#2e1f12);border:2px solid #8a6a3f;font-size:12px;font-weight:bold;color:#ffe2a6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;position:relative}
+.bb .ic{display:block;width:26px;height:26px;border-radius:6px;background:linear-gradient(#e0a24a,#8a4e1a)}
+.bb .dot{position:absolute;top:-4px;right:-4px;width:12px;height:12px;border-radius:50%;background:#e33;border:2px solid #2a1a0e}
+.hint{font-size:11px;color:#c9a870;line-height:1.9}
+kbd{background:#2a1a0e;border:1px solid #8a6a3f;border-radius:4px;padding:0 5px;color:#ffe2a6;font-family:inherit;font-size:10px}
 
-    /* Ascensor */
-    .shaft { position: absolute; top: 120px; bottom: 0; left: 50%; transform: translateX(-50%); width: 60px; background: #2b2b2b; border-left: 2px solid #555; border-right: 2px solid #555; z-index: 2; }
-    .elevator-platform { position: absolute; top: 0px; width: 56px; height: 20px; background: #777; border: 2px solid #999; transition: top 5s linear; z-index: 3;}
-    .elevator-cable { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; background: #888; z-index: 1; transform: translateX(-50%); }
-    
-    /* Túneles */
-    .tunnel { position: absolute; width: 320px; height: 100px; background: #1a110a; border: 3px solid #6b5240; border-radius: 8px; z-index: 3; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 10px; cursor: pointer; transition: border-color 0.2s; }
-    .tunnel:hover { border-color: #ffd700; }
-    .tunnel-left { left: 20px; top: 160px; }
-    .tunnel-right { right: 20px; top: 320px; }
-    .tunnel-locked { background: rgba(0,0,0,0.8); border-color: #333; cursor: not-allowed; }
-    .tunnel-locked::after { content: "🔒"; font-size: 30px; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); opacity: 0.5; }
+/* ---------- MINE (CENTER) ---------- */
+.mine{position:relative;overflow:hidden;background:#3a2516}
+.strata{position:absolute;left:0;right:0;top:130px;bottom:0;background:
+  radial-gradient(circle at 20% 30%,rgba(255,220,170,.10) 0 3px,transparent 4px) 0 0/38px 34px,
+  radial-gradient(circle at 70% 60%,rgba(0,0,0,.28) 0 4px,transparent 5px) 0 0/52px 46px,
+  repeating-linear-gradient(0deg,#7b5230 0 40px,#6a4428 40px 46px,#8a5e38 46px 86px,#5c3b22 86px 92px)}
+.surface{position:absolute;left:0;right:0;top:0;height:130px;overflow:hidden;z-index:4;border-bottom:4px solid #2a1a0e}
+.sky{position:absolute;inset:0;background:linear-gradient(#f0a46a 0%,#e07b52 55%,#b85a3e 100%)}
+.hill{position:absolute;bottom:34px;border-radius:50% 50% 0 0}
+.h1{left:-60px;width:380px;height:90px;background:#a7613a}
+.h2{right:-80px;width:420px;height:110px;background:#8e4f30}
+.bldg{position:absolute;bottom:40px;background:#d9a86c;border:3px solid #4a2c16;border-radius:3px}
+.bldg::before{content:"";position:absolute;left:-6px;right:-6px;top:-16px;height:18px;background:#7a3b22;clip-path:polygon(0 100%,50% 0,100% 100%)}
+.b1{left:24px;width:60px;height:44px}
+.b2{left:110px;width:40px;height:30px;background:#c48a4e}
+.b3{right:40px;width:90px;height:60px}
+.tower{position:absolute;left:50%;transform:translateX(-50%);top:0;width:60px;height:132px;background:repeating-linear-gradient(45deg,#5a4536 0 4px,transparent 4px 10px),#3a2a20;border-left:3px solid #2a1c12;border-right:3px solid #2a1c12;z-index:2}
+.ground{position:absolute;left:0;right:0;bottom:0;height:40px;background:linear-gradient(#8a5630,#5a3420);border-top:4px solid #3a2214}
+.rail{position:absolute;left:0;right:0;bottom:22px;height:4px;background:repeating-linear-gradient(90deg,#9a9a9a 0 12px,#4a4a4a 12px 16px)}
+.wagon{position:absolute;bottom:26px;left:300px;width:48px;height:26px;background:linear-gradient(#c9892f,#7a4a15);border:2px solid #3a2208;border-radius:4px;z-index:3}
+.wagon::after{content:"";position:absolute;left:6px;right:6px;bottom:-7px;height:8px;background:radial-gradient(circle,#222 0 3px,#777 3px)}
+.wagon #wl{position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-size:10px;color:#ffd24d;font-weight:bold;text-shadow:0 1px 2px #000}
 
-    /* EL MINERO */
-    .miner-character {
-        width: 24px;
-        height: 32px;
-        position: absolute;
-        bottom: 10px;
-        left: 20px;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        transition: left 1s linear;
-        z-index: 4;
-    }
-    .miner-head { width: 14px; height: 12px; background-color: #ffcc80; border-radius: 4px 4px 0 0; border: 1px solid #c68b59; position: relative; }
-    .miner-head::before { content: ''; position: absolute; top: -6px; left: -2px; width: 16px; height: 6px; background-color: #ffca28; border-radius: 4px 4px 0 0; border: 1px solid #b28704; }
-    .miner-body { width: 18px; height: 14px; background-color: #e65100; border-radius: 2px; border: 1px solid #b23c00; }
-    .miner-legs { width: 18px; height: 6px; display: flex; justify-content: space-between; }
-    .leg { width: 6px; height: 6px; background-color: #424242; border-radius: 0 0 2px 2px; }
+.shaft{position:absolute;left:50%;transform:translateX(-50%);top:130px;bottom:0;width:46px;background:#24170e;border-left:3px solid #6b4a2a;border-right:3px solid #6b4a2a;z-index:3}
+.cable{position:absolute;left:50%;top:0;bottom:0;width:2px;background:#8a8f96;transform:translateX(-50%)}
+.lift{position:absolute;left:3px;right:3px;top:0;height:14px;background:linear-gradient(#b7bcc2,#6e747b);border:2px solid #3a3f45;border-radius:2px;transition:top 1s linear;z-index:4}
 
-    /* Animaciones del Minero */
-    .picando { animation: swing 0.3s infinite alternate; }
-    @keyframes swing { from { transform: rotate(0deg); } to { transform: rotate(15deg); } }
+/* Tunnel rows */
+.row{position:absolute;width:300px;height:72px;z-index:5}
+.row.r{right:22px}
+.row.l{left:22px}
+.chip{position:absolute;top:-17px;left:10px;background:#2e1e12;border:2px solid #8a6a3f;border-radius:6px;padding:1px 8px;font-size:12px;color:#ffe2a6;font-weight:bold;z-index:2}
+.box{position:absolute;inset:0;background:linear-gradient(#2c1b0f,#140c06);border:3px solid #8a6843;border-radius:10px;box-shadow:inset 0 0 20px rgba(0,0,0,.7),0 0 0 2px #2a1a0e;cursor:pointer}
+.box::after{content:"";position:absolute;left:8px;right:8px;bottom:8px;height:4px;background:repeating-linear-gradient(90deg,#8d8d8d 0 10px,#3c3c3c 10px 16px);pointer-events:none}
+.info{position:absolute;left:50%;top:50%;transform:translate(-50%,-62%);text-align:center;white-space:nowrap;pointer-events:none}
+.nm{font-size:16px;font-weight:bold;color:#fff;text-shadow:0 2px 3px #000}
+.sub{font-size:12px;color:#ffd24d;text-shadow:0 1px 2px #000}
+.bar{position:absolute;left:12px;right:12px;bottom:16px;height:6px;background:#0c0703;border-radius:3px;overflow:hidden;pointer-events:none}
+.bar span{display:block;height:100%;width:0;background:linear-gradient(#ffe08a,#f0a020);transition:width .2s}
+.cnt{position:absolute;top:6px;right:8px;font-size:12px;font-weight:bold;background:rgba(0,0,0,.55);padding:1px 6px;border-radius:8px;color:#ffd24d;pointer-events:none}
+.box.hit{filter:brightness(1.25)}
+.box.locked{cursor:default}
+.box.far{opacity:.55}
+.locked .info,.locked .bar,.locked .cnt{display:none}
+.locked .unit{display:none}
 
-    /* Partículas */
-    .rock-particle { position: absolute; width: 6px; height: 6px; background-color: #aaa; border-radius: 2px; opacity: 0; z-index: 5; left: 50%; top: 50%; }
-    .cargando .rock-particle { animation: drop 0.5s infinite; }
-    @keyframes drop { 0% { transform: translateY(-20px); opacity: 1; } 100% { transform: translateY(0px); opacity: 0; } }
+/* Units = miner + cart */
+.unit{position:absolute;bottom:14px;width:46px;height:34px;display:flex;align-items:flex-end;transition:left 1s linear;z-index:4;pointer-events:none}
+.unit.rev{flex-direction:row-reverse}
+.man{position:relative;width:20px;height:34px;flex:none}
+.man .h{position:absolute;top:0;left:2px;width:16px;height:13px;background:#f5c38e;border-radius:8px 8px 3px 3px;display:block}
+.man .h::before{content:"";position:absolute;top:-4px;left:-3px;width:22px;height:7px;background:#ffc93a;border-radius:6px 6px 2px 2px}
+.man .b{position:absolute;top:13px;left:0;width:20px;height:20px;background:#e65a1a;border-radius:3px;display:block}
+.cart{position:relative;width:24px;height:16px;margin-bottom:4px;margin-left:2px;margin-right:2px;background:#8b5a2b;border:2px solid #3a2208;border-radius:3px;flex:none;overflow:hidden}
+.cart span{position:absolute;left:0;right:0;bottom:0;height:0%;background:#c9a24a;transition:height .2s}
+.unit.digging .man{animation:mb .35s ease-in-out infinite alternate}
+@keyframes mb{from{transform:translateY(0) rotate(-6deg)}to{transform:translateY(2px) rotate(8deg)}}
 
-    .mineral-popup { position: absolute; top: -20px; right: 10px; background: #1a110a; border: 2px solid #6b5240; padding: 5px; border-radius: 5px; font-size: 10px; color: #fff; text-align: center; z-index: 4; pointer-events: none; }
-    
-    .dig-btn { position: absolute; bottom: 80px; background-color: #2a1f17; border: 2px solid #ffd700; padding: 10px 20px; text-align: center; border-radius: 8px; z-index: 5; cursor: pointer; transition: transform 0.1s; }
-    .dig-btn:active { transform: scale(0.95); }
-    .dig-btn h3 { font-size: 14px; color: #ffd700; margin-bottom: 2px; }
-    .dig-btn p { font-size: 10px; color: #aaa; }
-    .dig-btn .cost { color: #ffd700; font-weight: bold; font-size: 12px; margin-top: 5px; }
+/* Dig prompt for locked tunnels */
+.dig{display:none;position:absolute;inset:0;padding:4px 10px;text-align:center;flex-direction:column;justify-content:center;align-items:center;gap:3px}
+.locked .dig{display:flex}
+.dn{font-size:15px;font-weight:bold;color:#fff;text-shadow:0 2px 3px #000}
+.ds{font-size:11px;color:#e0c79a}
+.dsub{font-size:11px;color:#c9a870}
+.digbtn{margin-top:2px;background:linear-gradient(#ffd561,#e79a1b);border:2px solid #7a4a0a;border-radius:7px;padding:4px 14px;font-weight:bold;color:#2a1600;cursor:pointer;font-size:13px}
+.digbtn:disabled{background:#4a3a2a;color:#8a7a66;border-color:#2a1f14;cursor:default}
 
-    /* COLUMNA DERECHA */
-    .col-right { width: 280px; background-color: #2b2b2b; border-left: 4px solid #5a4a3a; display: flex; flex-direction: column; padding: 10px; gap: 10px; z-index: 10; }
-    .upgrades-header { display: flex; justify-content: space-between; align-items: center; background-color: #1a1a1a; padding: 5px; border-radius: 4px; font-size: 12px; }
-    .upgrade-list { display: flex; flex-direction: column; gap: 8px; }
-    .upgrade-item { background-color: #3a2e25; border: 2px solid #5a4a3a; border-radius: 6px; padding: 8px; display: flex; justify-content: space-between; align-items: center; }
-    .upgrade-info { font-size: 11px; }
-    .upgrade-info strong { color: #ffd700; }
-    .upgrade-btn { background-color: #d4af37; border: none; color: #1a1a1a; padding: 5px 10px; font-weight: bold; border-radius: 4px; cursor: pointer; font-size: 10px; }
+.toast{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:#1a110a;border:2px solid #c9a24a;color:#ffe2a6;padding:6px 12px;border-radius:8px;font-size:13px;font-weight:bold;opacity:0;transition:opacity .3s;z-index:20;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1}
+
+/* ---------- RIGHT PANEL ---------- */
+.right{background:linear-gradient(#2b1d12,#1c130b);border-left:2px solid #120b06;padding:10px;display:flex;flex-direction:column;gap:8px;overflow:hidden;z-index:6}
+.uhead{display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:bold;color:#ffe2a6;letter-spacing:1px}
+.mults{display:flex;gap:4px}
+.mults button{background:#3a2a1a;border:1px solid #7a5a36;color:#e6d3ae;border-radius:5px;padding:3px 7px;font-weight:bold;font-size:11px;cursor:pointer}
+.mults button.on{background:linear-gradient(#ffd561,#e79a1b);color:#2a1600;border-color:#7a4a0a}
+#upList{display:flex;flex-direction:column;gap:8px}
+.up{display:flex;align-items:center;gap:6px;background:linear-gradient(#4a3322,#33230f);border:2px solid #8a6a3f;border-radius:9px;padding:6px 7px;box-shadow:inset 0 1px 0 rgba(255,220,160,.12)}
+.upic{width:32px;height:32px;border-radius:6px;flex:none;background:radial-gradient(#9a7448,#3a2614);border:2px solid #5a3f22}
+.utx{flex:1;min-width:0}
+.un{display:block;font-size:13px;color:#fff;line-height:1.2}
+.us{display:block;font-size:11px;color:#c8a878;line-height:1.3}
+.tag{font-size:8px;color:#9ee86a;font-weight:bold;letter-spacing:1px}
+.up[data-k="dig"] .tag{display:none}
+
+/* ---------- TUTORIAL ---------- */
+#tut{position:absolute;inset:0;z-index:50;pointer-events:none}
+.tb{position:absolute;pointer-events:auto;background:transparent}
+#tutRing{position:absolute;border:3px solid #ffd24d;border-radius:50%;box-shadow:0 0 0 4000px rgba(0,0,0,.6);pointer-events:none;animation:pulso 1.2s ease-in-out infinite}
+@keyframes pulso{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+#tutCard{position:absolute;width:300px;background:#2b1d12;border:2px solid #ffd24d;border-radius:12px;padding:14px 16px;color:#f4e6cc;pointer-events:auto;box-shadow:0 6px 18px rgba(0,0,0,.6)}
+.tut-step{font-size:11px;color:#c9a870;letter-spacing:1px}
+.tut-title{font-size:17px;font-weight:bold;color:#ffd24d;margin:4px 0 6px}
+.tut-text{font-size:14px;line-height:1.45}
+.tut-hint{font-size:12px;color:#ffb84d;margin-top:8px;min-height:14px}
+.tut-btns{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
+.tut-skip{background:none;border:none;color:#c9a870;cursor:pointer;font-size:12px;text-decoration:underline}
+.tut-next{background:linear-gradient(#ffd561,#e79a1b);border:2px solid #7a4a0a;border-radius:7px;padding:6px 16px;font-weight:bold;color:#2a1600;cursor:pointer;font-size:14px}
+.tut-next:disabled{background:#4a3a2a;color:#8a7a66;border-color:#2a1f14;cursor:default}
+.clicky{outline:3px dashed #ffd24d;outline-offset:3px;cursor:pointer}
+.tut-open{position:absolute;left:8px;top:8px;z-index:30;background:#2b1d12;border:2px solid #8a6a3f;color:#ffe2a6;border-radius:6px;padding:3px 9px;font-size:12px;cursor:pointer}
 </style>
 </head>
 <body>
 
-<div class="game-container">
-    <div class="col-left">
-        <div class="panel-box coin-box">
-            <span class="amount" id="display-coins">0</span>
-            <span class="rate" id="display-rate">+0/s</span>
-        </div>
-        <div class="panel-box next-goal">
-            <strong>SIGUIENTE META</strong><br>
-            <span id="goal-text">Túnel 2: Cobre</span>
-            <div class="progress-bar-bg"><div class="progress-bar-fill" id="goal-bar"></div></div>
-        </div>
-        <div class="panel-box workshop">
-            <strong>TALLER</strong>
-            <div class="workshop-item"><span>Pulido de Cobre</span><span style="color:#ffd700">$461</span></div>
-            <div class="workshop-item"><span>Cables Engrosados</span><span style="color:#ffd700">$1.14K</span></div>
-            <div class="workshop-item"><span>Ruedas Anchas</span><span style="color:#ffd700">$1.14K</span></div>
-        </div>
-        <div class="panel-box stats">
-            <div class="stats-row"><span>Túneles</span><span id="stat-tunnels">1 / 50</span></div>
-            <div class="stats-row"><span>Artilugios</span><span>1 / 52</span></div>
-            <div class="stats-row"><span>Trampas</span><span>3</span></div>
-            <div class="stats-row"><span>Tiempo Jugado</span><span id="stat-time">0s</span></div>
-        </div>
-        <div class="bottom-buttons">
-            <div class="bottom-btn">BONUS</div>
-            <div class="bottom-btn">PEDIDOS</div>
-            <div class="bottom-btn">AJUSTES</div>
-        </div>
+<div id="game">
+
+  <aside class="left">
+    <div class="title">MINERO PROFUNDO</div>
+
+    <div class="card coinbox">
+      <div class="coinic"></div>
+      <div><div id="coins">0</div><div id="rate">+0/s</div></div>
     </div>
 
-    <div class="col-center">
-        <div class="surface">
-            <div class="sky"></div>
-            <div class="rail"></div>
-            <div class="cart" id="surface-cart"></div>
-        </div>
-
-        <div class="shaft">
-            <div class="elevator-cable"></div>
-            <div class="elevator-platform" id="elevator" style="top: 0px;"></div>
-        </div>
-
-        <!-- Túnel 1 -->
-        <div class="tunnel tunnel-left active" id="tunnel-1">
-            <div class="mineral-popup">Carbón<br>Nv <span id="lvl-coal-pop">1</span></div>
-            <div class="miner-character picando" id="miner-1" style="left: 280px;">
-                <div class="miner-head"></div>
-                <div class="miner-body"></div>
-                <div class="miner-legs"><div class="leg"></div><div class="leg"></div></div>
-                <div class="rock-particle" style="animation-delay: 0s;"></div>
-                <div class="rock-particle" style="animation-delay: 0.2s;"></div>
-            </div>
-        </div>
-
-        <!-- Túnel 2 -->
-        <div class="tunnel tunnel-right tunnel-locked" id="tunnel-2" onclick="buyTunnel()">
-            <div class="miner-character" id="miner-2" style="left: 280px; display:none;">
-                <div class="miner-head"></div>
-                <div class="miner-body"></div>
-                <div class="miner-legs"><div class="leg"></div><div class="leg"></div></div>
-            </div>
-        </div>
-        
-        <!-- Túnel 3 (Nuevo) -->
-        <div class="tunnel tunnel-left tunnel-locked" id="tunnel-3" style="left: 20px; top: 480px;" onclick="buyTunnel()">
-            <div class="miner-character" id="miner-3" style="left: 280px; display:none;">
-                <div class="miner-head"></div>
-                <div class="miner-body"></div>
-                <div class="miner-legs"><div class="leg"></div><div class="leg"></div></div>
-            </div>
-        </div>
-
-        <div class="dig-btn" id="dig-action" onclick="buyTunnel()">
-            <h3>Túnel 2: Cobre</h3>
-            <p>Una nueva veta</p>
-            <div class="cost" id="dig-cost">Cavar por $500</div>
-        </div>
+    <div class="card">
+      <div class="lbl">SIGUIENTE META</div>
+      <div id="goalT" class="goalT"></div>
+      <div class="gbar"><i id="gfill"></i></div>
+      <div id="ginfo" class="ginfo"></div>
     </div>
 
-    <div class="col-right">
-        <div class="upgrades-header">
-            <strong>MEJORAS</strong>
-            <div><button>x1</button> <button>x10</button> <button style="color:#ffd700">MAX</button></div>
-        </div>
-        <div class="upgrade-list">
-            <div class="upgrade-item"><div class="upgrade-info"><strong>Ascensor</strong><br>Nv <span id="lvl-lift">1</span></div><button class="upgrade-btn" id="btn-lift" onclick="buyUpgrade('lift', 50)">Mejorar $50</button></div>
-            <div class="upgrade-item"><div class="upgrade-info"><strong>Vagón</strong><br>Nv <span id="lvl-cart">1</span></div><button class="upgrade-btn" id="btn-cart" onclick="buyUpgrade('cart', 100)">Mejorar $100</button></div>
-            <div class="upgrade-item"><div class="upgrade-info"><strong>Minero (Carbón)</strong><br>Nv <span id="lvl-coal">1</span></div><button class="upgrade-btn" id="btn-coal" onclick="buyUpgrade('coal', 150)">Mejorar $150</button></div>
-        </div>
+    <div class="card">
+      <div class="wh"><b>TALLER</b><span>todo ›</span></div>
+      <div id="wkList"></div>
     </div>
+
+    <div class="card stats">
+      <div class="srow"><span>Túneles</span><b id="stT"></b></div>
+      <div class="srow"><span>Artilugios</span><b id="stG"></b></div>
+      <div class="srow"><span>Golpes de pico</span><b id="stR"></b></div>
+      <div class="srow"><span>Tiempo jugado</span><b id="stP"></b></div>
+    </div>
+
+    <div class="bbtns">
+      <div class="bb"><span class="ic"></span>Bono<span class="dot"></span></div>
+      <div class="bb"><span class="ic"></span>Pedidos</div>
+      <div class="bb"><span class="ic"></span>Ajustes</div>
+    </div>
+
+    <div class="hint">
+      <div><kbd>clic</kbd> en la mina: enviar minero &nbsp; <kbd>Espacio</kbd> minero 1</div>
+      <div><kbd>clic</kbd> en un botón para comprar mejoras</div>
+    </div>
+  </aside>
+
+  <main class="mine" id="mine">
+    <div class="strata"></div>
+
+    <div class="surface">
+      <div class="sky"></div>
+      <div class="hill h1"></div>
+      <div class="hill h2"></div>
+      <div class="bldg b1"></div>
+      <div class="bldg b2"></div>
+      <div class="bldg b3"></div>
+      <div class="tower"></div>
+      <div class="ground"></div>
+      <div class="rail"></div>
+      <div class="wagon" id="wagon"><span id="wl"></span></div>
+    </div>
+
+    <div class="shaft">
+      <div class="cable"></div>
+      <div class="lift" id="lift"></div>
+    </div>
+
+    <button id="tutOpen" class="tut-open" title="Repetir el tutorial" aria-label="Ayuda: repetir el tutorial">? Ayuda</button>
+    <div class="toast" id="toast"></div>
+  </main>
+
+  <aside class="right">
+    <div class="uhead">
+      <b>MEJORAS</b>
+      <div class="mults">
+        <button data-m="1">x1</button>
+        <button data-m="10">x10</button>
+        <button data-m="MAX">MAX</button>
+      </div>
+    </div>
+    <div id="upList"></div>
+  </aside>
+
+
+  <div id="tut" style="display:none">
+    <div class="tb" id="tb0"></div><div class="tb" id="tb1"></div><div class="tb" id="tb2"></div><div class="tb" id="tb3"></div>
+    <div id="tutRing"></div>
+    <div id="tutCard">
+      <div id="tutStep" class="tut-step"></div>
+      <div id="tutTitle" class="tut-title"></div>
+      <div id="tutText" class="tut-text"></div>
+      <div id="tutHint" class="tut-hint"></div>
+      <div class="tut-btns">
+        <button id="tutSkip" class="tut-skip">Saltar tutorial</button>
+        <button id="tutNext" class="tut-next">Siguiente</button>
+      </div>
+    </div>
+  </div>
 </div>
 
 <script>
-    const state = {
-        coins: 0,
-        tunnelsOwned: 1,
-        nextTunnelCost: 500,
-        timePlayed: 0,
-        upgrades: { lift: 1, cart: 1, coal: 1 },
-        
-        // Ahora hay un contenedor de mineral por túnel
-        mineral: { t1: 0, t2: 0, t3: 0 },
-        mineralInElevator: 0,
-        mineralInCart: 0,
-        
-        maxTunnelBuffer: 10,
-        maxLiftBuffer: 20,
-        maxCartBuffer: 50,
-        liftSpeed: 5, 
-        cartSpeed: 3,
-        minerProd: 1
-    };
+const $ = s => document.querySelector(s);
 
-    const elCoins = document.getElementById('display-coins');
-    const elElevator = document.getElementById('elevator');
-    const elCart = document.getElementById('surface-cart');
+// ---------- CONFIG ----------
+const TUN = [
+  {name:'Carbón',   sub:'Veta inicial',                         cost:0,     price:1,  up:50,   side:'r'},
+  {name:'Cobre', sub:'Una veta nueva de cobre',                  cost:100,   price:3,  up:150,  side:'l'},
+  {name:'Estaño',    sub:'Una nueva veta, más rica que la anterior', cost:400,   price:8,  up:500,  side:'r'},
+  {name:'Hierro',   sub:'Vetas pesadas en lo profundo',               cost:2000,  price:20, up:2000, side:'l'},
+  {name:'Plata', sub:'Rara y brillante',                       cost:10000, price:50, up:8000, side:'r'}
+];
+const TOPS = [140, 240, 340, 440, 540];   // row tops (px inside the mine)
+const LOAD = 0.6;                          // seconds the elevator spends loading
+const HOME_X = 300, HOUSE_X = 30;          // surface wagon: near the shaft / the casita
+const WS = [
+  {k:'copper', name:'Pulido de cobre',    sub:'Precio del cobre ×2', cost:461},
+  {k:'cables', name:'Cables engrasados I', sub:'Velocidad del ascensor ×1.5',    cost:1140},
+  {k:'wheels', name:'Ruedas anchas I',    sub:'Capacidad del vagón ×2',   cost:1140}
+];
 
-    // Arrays con las posiciones Y de los túneles para el ascensor
-    const tunnelPositions = { 1: 160, 2: 320, 3: 480 };
+// ---------- STATE ----------
+const S = {
+  coins:0, time:0, clicks:0, mult:1,
+  owned:1,
+  tl:[1,0,0,0,0],          // miner level per tunnel (XP level)
+  tx:[0,0,0,0,0],          // XP progress per tunnel
+  cart:[1,0,0,0,0],        // cart upgrade level per tunnel
+  units:[[],[],[],[],[]],  // miners + helpers in each tunnel
+  stock:[0,0,0,0,0],       // ore dumped at the surface, waiting for the wagon
+  lift:1, wagon:1, ws:{copper:false, cables:false, wheels:false},
+  lState:'idle', lT:0, lTarget:0, lRR:0, lCarry:0, lCarryI:0,
+  wState:'idle', wT:0, wLoad:[0,0,0,0,0],
+  earn:[], liftKick:false, wKick:false
+};
 
-    // Lógica de Producción para TODOS los túneles desbloqueados
-    setInterval(() => {
-        if (document.getElementById('tunnel-1').classList.contains('active')) {
-            state.mineral.t1 += state.minerProd;
-            if (state.mineral.t1 > state.maxTunnelBuffer) state.mineral.t1 = state.maxTunnelBuffer;
-        }
-        if (state.tunnelsOwned >= 2 && document.getElementById('tunnel-2').classList.contains('active')) {
-            state.mineral.t2 += state.minerProd;
-            if (state.mineral.t2 > state.maxTunnelBuffer) state.mineral.t2 = state.maxTunnelBuffer;
-        }
-        if (state.tunnelsOwned >= 3 && document.getElementById('tunnel-3').classList.contains('active')) {
-            state.mineral.t3 += state.minerProd;
-            if (state.mineral.t3 > state.maxTunnelBuffer) state.mineral.t3 = state.maxTunnelBuffer;
-        }
-        
-        state.timePlayed++;
-        document.getElementById('stat-time').innerText = state.timePlayed + 's';
-        elCoins.innerText = formatNumber(state.coins);
-    }, 1000);
+// ---------- DERIVED VALUES ----------
+const needXP   = l => 2 + l;                                   // loads needed to level up
+const speedOf  = i => 1 + 0.1 * (S.tl[i] - 1);                 // character speed grows with level
+const cartCap  = i => 10 + 2 * (S.cart[i] - 1);
+const price    = i => TUN[i].price * (i === 1 && S.ws.copper ? 2 : 1);
+const liftTrip = () => Math.max(0.6, 3 - 0.25 * (S.lift - 1)) / (S.ws.cables ? 1.5 : 1);
+const wagonCap = () => 30 * S.wagon * (S.ws.wheels ? 2 : 1);
+const wagonTrip= () => Math.max(1.2, 2.5 - 0.12 * (S.wagon - 1));
+const liftAuto = () => S.tl[0] >= 5;   // elevator and surface wagon run by themselves at level 5
+const wagonAuto = () => S.tl[0] >= 5;
+const currentRate = () => S.earn.filter(e => e[0] > S.time - 5).reduce((a, e) => a + e[1], 0) / 5;
 
-    // --- LÓGICA DEL ASCENSOR (Recorre TODOS los túneles desbloqueados) ---
-    let liftState = 'superficie'; 
-    let currentTarget = 1; // Empieza yendo al túnel 1
-    let liftTimer = 0;
+function short(n){
+  n = Math.floor(n);
+  if (n < 1000) return String(n);
+  if (n < 1e6) { const x = n / 1000; return String(parseFloat(x >= 10 ? x.toFixed(0) : x.toFixed(2))) + 'K'; }
+  return String(parseFloat((n / 1e6).toFixed(2))) + 'M';
+}
 
-    setInterval(() => {
-        if (liftState === 'superficie') {
-            // Busca si hay mineral en el túnel actual objetivo
-            let hasMineral = false;
-            if (currentTarget === 1 && state.mineral.t1 > 0) hasMineral = true;
-            if (currentTarget === 2 && state.mineral.t2 > 0) hasMineral = true;
-            if (currentTarget === 3 && state.mineral.t3 > 0) hasMineral = true;
+function toast(msg){
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toast.h);
+  toast.h = setTimeout(() => t.classList.remove('show'), 2500);
+}
 
-            if (hasMineral) {
-                liftState = 'bajando';
-                elElevator.style.transition = `top ${state.liftSpeed}s linear`;
-                elElevator.style.top = tunnelPositions[currentTarget] + 'px';
-                
-                setTimeout(() => { 
-                    liftState = 'cargando'; 
-                    liftTimer = 3; 
-                    
-                    // Animación del minero del túnel correspondiente
-                    const miner = document.getElementById('miner-' + currentTarget);
-                    const tunnel = document.getElementById('tunnel-' + currentTarget);
-                    if (miner) {
-                        miner.classList.remove('picando');
-                        miner.style.left = '20px'; // Camina a esperar
-                        setTimeout(() => miner.classList.add('cargando'), 1000); // Piedritas
-                    }
+// ---------- UNITS (miner + helpers) ----------
+// Positions inside a row box: "near" = by the elevator, "far" = at the dig face.
+function xOf(u, pos){
+  const r = TUN[u.i].side === 'r';
+  const dir = r ? 1 : -1;
+  const base = pos === 'near' ? (r ? 8 : 246) : (r ? 246 : 8);
+  const h = u.helper ? 56 : 0;
+  return base + (pos === 'near' ? dir : -dir) * h;
+}
 
-                }, state.liftSpeed * 1000);
-            } else {
-                // Si no hay mineral, avanza al siguiente túnel disponible
-                currentTarget++;
-                if (currentTarget > state.tunnelsOwned) currentTarget = 1; // Reinicia ciclo
-            }
-        } 
-        else if (liftState === 'cargando') {
-            // Recoge el mineral
-            let amount = 0;
-            if (currentTarget === 1) { amount = Math.min(state.mineral.t1, state.maxLiftBuffer - state.mineralInElevator); state.mineral.t1 -= amount; }
-            if (currentTarget === 2) { amount = Math.min(state.mineral.t2, state.maxLiftBuffer - state.mineralInElevator); state.mineral.t2 -= amount; }
-            if (currentTarget === 3) { amount = Math.min(state.mineral.t3, state.maxLiftBuffer - state.mineralInElevator); state.mineral.t3 -= amount; }
-            
-            state.mineralInElevator += amount;
-            
-            liftTimer--;
-            if (liftTimer <= 0) {
-                // El minero vuelve a picar
-                const miner = document.getElementById('miner-' + currentTarget);
-                if (miner) {
-                    miner.classList.remove('cargando');
-                    miner.style.left = '280px'; // Vuelve a la derecha
-                    setTimeout(() => miner.classList.add('picando'), 1000);
-                }
-                
-                liftState = 'subiendo';
-                elElevator.style.transition = `top ${state.liftSpeed}s linear`;
-                elElevator.style.top = '0px'; 
-                
-                setTimeout(() => { 
-                    liftState = 'superficie'; 
-                    if (cartState === 'esperando_carga') {
-                        const amountToCart = Math.min(state.mineralInElevator, state.maxCartBuffer - state.mineralInCart);
-                        state.mineralInElevator -= amountToCart;
-                        state.mineralInCart += amountToCart;
-                    }
-                    // Avanza al siguiente túnel
-                    currentTarget++;
-                    if (currentTarget > state.tunnelsOwned) currentTarget = 1;
-                }, state.liftSpeed * 1000);
-            }
-        }
-    }, 1000);
+function walkTo(u, pos){
+  const walk = 2.5 / speedOf(u.i);
+  u.el.style.transition = `left ${walk}s linear`;
+  u.el.style.left = xOf(u, pos) + 'px';
+  u.t = walk;
+}
 
-    // --- LÓGICA DEL VAGÓN ---
-    let cartState = 'esperando_carga'; 
-    let cartTimer = 0;
+function addUnit(i, helper){
+  const box = document.querySelectorAll('.row .box')[i];
+  const el = document.createElement('div');
+  el.className = 'unit' + (TUN[i].side === 'l' ? ' rev' : '');
+  el.innerHTML = '<div class="man"><i class="h"></i><i class="b"></i></div><div class="cart"><span></span></div>';
+  box.appendChild(el);
+  const u = {i, helper, state:'ready', t:0, ore:0, kick:false, el};
+  el.style.left = xOf(u, 'near') + 'px';
+  S.units[i].push(u);
+}
 
-    setInterval(() => {
-        if (cartState === 'esperando_carga') {
-            if (state.mineralInCart > 0) {
-                cartTimer++;
-                if (cartTimer >= 2) {
-                    cartState = 'viajando';
-                    elCart.style.transition = `left ${state.cartSpeed}s linear`;
-                    elCart.style.left = '80%';
-                    elCart.classList.add('loaded');
-                    cartTimer = 0;
-                    setTimeout(() => { cartState = 'entregando'; }, state.cartSpeed * 1000);
-                }
-            }
-        } 
-        else if (cartState === 'entregando') {
-            if (state.mineralInCart > 0) {
-                state.coins += state.mineralInCart * 10;
-                state.mineralInCart = 0;
-            }
-            cartState = 'regresando';
-            elCart.classList.remove('loaded');
-            elCart.style.transition = `left ${state.cartSpeed}s linear`;
-            elCart.style.left = '20%';
-            setTimeout(() => { cartState = 'esperando_carga'; }, state.cartSpeed * 1000);
-        }
-    }, 1000);
+// The unit starts a cycle: dig → carry to elevator → wait → (auto: repeat | manual: wait for a click)
+function unitUpdate(u, dt){
+  const i = u.i;
+  const auto = u.helper || S.tl[i] >= 5;
+  const sp = speedOf(i);
+  switch (u.state) {
+    case 'ready':
+      if (auto || u.kick) { u.kick = false; walkTo(u, 'far'); u.state = 'toDig'; }
+      break;
+    case 'toDig':
+      u.t -= dt;
+      if (u.t <= 0) { u.state = 'dig'; u.ore = 0; u.el.classList.add('digging'); }
+      break;
+    case 'dig': {
+      const cap = cartCap(i);
+      u.ore = Math.min(cap, u.ore + cap * dt / (5 / sp));
+      u.el.querySelector('.cart span').style.height = (u.ore / cap * 100) + '%';
+      if (u.ore >= cap - 1e-6) {
+        u.el.classList.remove('digging');
+        walkTo(u, 'near');
+        u.state = 'toLift';
+      }
+      break;
+    }
+    case 'toLift':
+      u.t -= dt;
+      if (u.t <= 0) u.state = 'wait';
+      break;
+    case 'wait':
+      break;
+  }
+}
 
-    // --- COMPRAR TÚNELES ---
-    function buyTunnel() {
-        if (state.coins >= state.nextTunnelCost && state.tunnelsOwned < 3) {
-            state.coins -= state.nextTunnelCost;
-            state.tunnelsOwned++;
-            
-            const t = document.getElementById('tunnel-' + state.tunnelsOwned);
-            t.classList.remove('tunnel-locked');
-            t.classList.add('active');
-            
-            const m = document.getElementById('miner-' + state.tunnelsOwned);
-            m.style.display = 'flex';
-            m.classList.add('picando');
-            
-            document.getElementById('stat-tunnels').innerText = state.tunnelsOwned + ' / 50';
-            state.nextTunnelCost *= 3; // Sube el precio x3
-            
-            if (state.tunnelsOwned === 3) {
-                document.getElementById('dig-action').style.display = 'none';
-            } else {
-                document.getElementById('dig-cost').innerText = 'Cavar por $' + formatNumber(state.nextTunnelCost);
-                document.querySelector('.dig-btn h3').innerText = 'Túnel ' + (state.tunnelsOwned + 1) + ': Nuevo Mineral';
-            }
-        }
+// Called by the elevator when it takes a cart's ore
+function emptyUnit(u){
+  u.ore = 0;
+  u.el.querySelector('.cart span').style.height = '0%';
+  u.state = 'ready';
+  S.tx[u.i]++;
+  levelCheck(u.i);
+}
+
+function levelCheck(i){
+  while (S.tx[i] >= needXP(S.tl[i])) {
+    S.tx[i] -= needXP(S.tl[i]);
+    S.tl[i]++;
+    const l = S.tl[i];
+    toast(`${TUN[i].name}: nivel ${l}`);
+    if (l === 5) toast(i === 0 ? '¡Minado, ascensor y vagón automáticos!' : `${TUN[i].name}: ¡minado automático desbloqueado!`);
+    if (l % 10 === 0 && l <= 40) {
+      toast(`${TUN[i].name}: ¡nuevo ayudante desbloqueado!`);
+      addUnit(i, true);
+    }
+  }
+}
+
+// ---------- ELEVATOR ----------
+function setLift(top, dur){
+  const el = $('#lift');
+  el.style.transition = `top ${dur}s linear`;
+  el.style.top = top + 'px';
+}
+
+function liftUpdate(dt){
+  if (S.lState === 'idle') {
+    if (!liftAuto() && !S.liftKick) return;
+    const kick = S.liftKick;
+    S.liftKick = false;
+    for (let k = 0; k < S.owned; k++) {
+      const i = (S.lRR + k) % S.owned;
+      if (S.units[i].some(u => u.state === 'wait')) {
+        S.lTarget = i; S.lRR = (i + 1) % S.owned;
+        S.lState = 'down'; S.lT = liftTrip();
+        setLift(TOPS[i] - 101, S.lT);
+        return;
+      }
+    }
+    if (kick) toast('Nadie espera en las minas');
+  } else if (S.lState === 'down') {
+    S.lT -= dt;
+    if (S.lT <= 0) { S.lState = 'load'; S.lT = LOAD; }
+  } else if (S.lState === 'load') {
+    S.lT -= dt;
+    if (S.lT <= 0) {
+      let amt = 0;
+      S.units[S.lTarget].forEach(u => {
+        if (u.state === 'wait') { amt += u.ore; emptyUnit(u); }
+      });
+      S.lCarry = amt; S.lCarryI = S.lTarget;
+      S.lState = 'up'; S.lT = liftTrip();
+      setLift(0, S.lT);
+    }
+  } else if (S.lState === 'up') {
+    S.lT -= dt;
+    if (S.lT <= 0) {
+      S.stock[S.lCarryI] += S.lCarry;
+      S.lState = 'idle';
+    }
+  }
+}
+
+// ---------- SURFACE WAGON ----------
+function moveWagon(x, dur){
+  const w = $('#wagon');
+  w.style.transition = `left ${dur}s linear`;
+  w.style.left = x + 'px';
+}
+
+function wagonUpdate(dt){
+  const load = S.wLoad.reduce((a, b) => a + b, 0);
+  $('#wl').textContent = load > 0 ? Math.floor(load) : '';
+  const stock = S.stock.reduce((a, b) => a + b, 0);
+
+  if (S.wState === 'idle') {
+    if (!wagonAuto() && !S.wKick) return;
+    const kick = S.wKick;
+    S.wKick = false;
+    if (stock >= 1) {
+      let need = wagonCap();
+      S.wLoad = [0,0,0,0,0];
+      for (let i = S.owned - 1; i >= 0 && need > 0; i--) {
+        const t = Math.min(S.stock[i], need);
+        S.stock[i] -= t; S.wLoad[i] += t; need -= t;
+      }
+      S.wState = 'go'; S.wT = wagonTrip();
+      moveWagon(HOUSE_X, S.wT);
+    } else if (kick) {
+      toast('El vagón todavía no tiene mineral');
+    }
+  } else if (S.wState === 'go') {
+    S.wT -= dt;
+    if (S.wT <= 0) {
+      let v = 0;
+      for (let i = 0; i < TUN.length; i++) v += S.wLoad[i] * price(i);
+      S.coins += v;
+      S.earn.push([S.time, v]);
+      S.wLoad = [0,0,0,0,0];
+      S.wState = 'back'; S.wT = wagonTrip();
+      moveWagon(HOME_X, S.wT);
+    }
+  } else if (S.wState === 'back') {
+    S.wT -= dt;
+    if (S.wT <= 0) S.wState = 'idle';
+  }
+}
+
+// Clicks on the elevator and on the surface wagon (only matter while they are manual)
+$('.shaft').addEventListener('click', () => { if (S.lState === 'idle' && !liftAuto()) S.liftKick = true; });
+$('#wagon').addEventListener('click', () => { if (S.wState === 'idle' && !wagonAuto()) S.wKick = true; });
+
+// ---------- BUYING ----------
+const UPG = {
+  lift:  {get:() => S.lift,  set: v => S.lift = v,  cost: l => Math.round(50  * Math.pow(1.18, l - 1))},
+  wagon: {get:() => S.wagon, set: v => S.wagon = v, cost: l => Math.round(100 * Math.pow(1.18, l - 1))}
+};
+TUN.forEach((t, i) => {
+  UPG['t' + i] = {get:() => S.cart[i], set: v => S.cart[i] = v, cost: l => Math.round(t.up * Math.pow(1.2, l - 1))};
+});
+
+// How many levels the current x1 / x10 / MAX setting can buy
+function quote(u){
+  const lim = S.mult === 'MAX' ? Infinity : S.mult;
+  const l = u.get();
+  let n = 0, total = 0;
+  while (n < lim) {
+    const c = u.cost(l + n);
+    if (S.coins < total + c) break;
+    total += c; n++;
+  }
+  if (n > 0) return {n, total, show: n, ok: true};
+  const want = S.mult === 'MAX' ? 1 : S.mult;
+  let t = 0;
+  for (let k = 0; k < want; k++) t += u.cost(l + k);
+  return {n: 0, total: t, show: want, ok: false};
+}
+
+function buyUp(key){
+  const u = UPG[key];
+  const q = quote(u);
+  if (q.ok) { S.coins -= q.total; u.set(u.get() + q.n); }
+}
+
+function buyTunnel(){
+  const i = S.owned;
+  if (i >= TUN.length) return;
+  const c = TUN[i].cost;
+  if (S.coins < c) return;
+  S.coins -= c;
+  S.owned++;
+  S.tl[i] = 1; S.tx[i] = 0; S.cart[i] = 1;
+  addUnit(i, false);
+  toast(`Mina de ${TUN[i].name} abierta`);
+}
+
+function buyWS(w){
+  if (S.ws[w.k] || S.coins < w.cost) return;
+  S.coins -= w.cost;
+  S.ws[w.k] = true;
+}
+
+// ---------- BUILD DOM ONCE ----------
+function buildWS(){
+  const L = $('#wkList');
+  WS.forEach(w => {
+    const d = document.createElement('div');
+    d.className = 'wk';
+    d.dataset.k = w.k;
+    d.innerHTML = `<i class="wkic"></i><div class="wkt">${w.name}<small>${w.sub}</small></div><button class="wkb"></button>`;
+    d.querySelector('button').addEventListener('click', () => buyWS(w));
+    L.appendChild(d);
+  });
+}
+
+function buildRight(){
+  const list = $('#upList');
+  ['lift', 'wagon', 't0', 't1', 't2', 't3', 't4', 'dig'].forEach(k => {
+    const d = document.createElement('div');
+    d.className = 'up';
+    d.dataset.k = k;
+    d.innerHTML = `<div class="upic"></div><div class="utx"><b class="un"></b><span class="us"></span></div><span class="tag">AUTO</span><button class="ub"></button>`;
+    list.appendChild(d);
+  });
+  list.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const k = b.closest('.up').dataset.k;
+    if (k === 'dig') buyTunnel(); else buyUp(k);
+    render();
+  });
+}
+
+function buildRows(){
+  const mine = $('#mine');
+  TUN.forEach((t, i) => {
+    const r = document.createElement('div');
+    r.className = 'row ' + t.side;
+    r.style.top = TOPS[i] + 'px';
+    r.innerHTML = `
+      <div class="chip">Túnel ${i + 1} ›</div>
+      <div class="box">
+        <div class="info"><div class="nm">${t.name}</div><div class="sub"><span class="lv"></span> · <span class="rt"></span></div></div>
+        <div class="bar"><span></span></div>
+        <div class="cnt"></div>
+        <div class="dig">
+          <div class="dn">Túnel ${i + 1} · ${t.name}</div>
+          <div class="ds">${t.sub}</div>
+          <div class="dsub"></div>
+          <button class="digbtn">Cavar</button>
+        </div>
+      </div>`;
+    r.querySelector('.box').addEventListener('click', () => {
+      if (i >= S.owned) return;
+      S.clicks++;
+      const lead = S.units[i][0];
+      if (lead && lead.state === 'ready') lead.kick = true;
+      const b = r.querySelector('.box');
+      b.classList.add('hit');
+      setTimeout(() => b.classList.remove('hit'), 120);
+    });
+    r.querySelector('.digbtn').addEventListener('click', e => { e.stopPropagation(); buyTunnel(); render(); });
+    mine.appendChild(r);
+  });
+}
+
+// ---------- RENDER ----------
+function renderRows(){
+  document.querySelectorAll('.row').forEach((row, i) => {
+    const box = row.querySelector('.box');
+    const owned = i < S.owned;
+    box.classList.toggle('locked', !owned);
+    box.classList.toggle('far', !owned && i > S.owned);
+    if (owned) {
+      const waiting = S.units[i].filter(u => u.state === 'wait').reduce((a, u) => a + u.ore, 0);
+      row.querySelector('.lv').textContent = `Nv ${S.tl[i]} · ${S.tl[i] >= 5 ? 'Automático' : 'Manual'}`;
+      row.querySelector('.rt').textContent = `${S.units[i].length} minero${S.units[i].length > 1 ? 's' : ''}`;
+      row.querySelector('.bar span').style.width = (S.tx[i] / needXP(S.tl[i]) * 100) + '%';
+      row.querySelector('.cnt').textContent = Math.floor(waiting) + ' esperando';
+    } else {
+      const btn = row.querySelector('.digbtn');
+      const dsub = row.querySelector('.dsub');
+      if (i === S.owned) {
+        btn.style.display = '';
+        dsub.textContent = '';
+        btn.textContent = `Cavar $${short(TUN[i].cost)}`;
+        btn.disabled = S.coins < TUN[i].cost;
+      } else {
+        btn.style.display = 'none';
+        dsub.textContent = `$${short(TUN[i].cost)} · después de Túnel ${i}`;
+      }
+    }
+  });
+}
+
+function renderRight(){
+  document.querySelectorAll('#upList .up').forEach(d => {
+    const k = d.dataset.k;
+    const nm = d.querySelector('.un'), us = d.querySelector('.us'), b = d.querySelector('button');
+
+    if (k === 'dig') {
+      const i = S.owned;
+      d.style.display = i < TUN.length ? '' : 'none';
+      if (i < TUN.length) {
+        nm.textContent = `Cavar Túnel ${i + 1}`;
+        us.textContent = TUN[i].name;
+        b.className = 'ub ' + (S.coins >= TUN[i].cost ? 'on' : 'off');
+        b.textContent = `$${short(TUN[i].cost)}`;
+      }
+      return;
     }
 
-    function buyUpgrade(type, cost) {
-        if (state.coins >= cost) {
-            state.coins -= cost;
-            state.upgrades[type]++;
-            
-            document.getElementById('lvl-' + type).innerText = state.upgrades[type];
-            if(type === 'coal') document.getElementById('lvl-coal-pop').innerText = state.upgrades[type];
-            
-            if (type === 'coal') {
-                state.minerProd = 1 + (state.upgrades.coal * 0.5);
-            } else if (type === 'lift') {
-                state.liftSpeed = Math.max(0.5, 5 - (state.upgrades.lift * 1)); 
-            } else if (type === 'cart') {
-                state.cartSpeed = Math.max(0.5, 3 - (state.upgrades.cart * 0.5));
-            }
+    const isT = k[0] === 't';
+    const idx = isT ? Number(k.slice(1)) : -1;
+    if (isT && idx >= S.owned) { d.style.display = 'none'; return; }
+    d.style.display = '';
 
-            const newCost = Math.floor(cost * 1.5);
-            event.target.innerText = `Mejorar $${newCost}`;
-            event.target.setAttribute('onclick', `buyUpgrade('${type}', ${newCost})`);
-        }
-    }
+    nm.textContent = k === 'lift' ? 'Ascensor' : k === 'wagon' ? 'Vagón' : `Carrito de ${TUN[idx].name}`;
+    if (k === 'lift')       us.textContent = `Nv ${S.lift} · viaje ${liftTrip().toFixed(1)}s`;
+    else if (k === 'wagon') us.textContent = `Nv ${S.wagon} · cap. ${short(wagonCap())}`;
+    else                    us.textContent = `Nv ${S.cart[idx]} · cap. ${cartCap(idx)}`;
 
-    function formatNumber(num) {
-        if (num >= 1000000) return (num / 1000000).toFixed(2) + 'M';
-        if (num >= 1000) return (num / 1000).toFixed(2) + 'K';
-        return Math.floor(num).toString();
+    const q = quote(UPG[k]);
+    b.className = 'ub ' + (q.ok ? 'on' : 'off');
+    b.innerHTML = `▲ +${q.show}<small>$${short(q.total)}</small>`;
+  });
+}
+
+function renderWS(){
+  document.querySelectorAll('.wk').forEach(d => {
+    const w = WS.find(x => x.k === d.dataset.k);
+    const b = d.querySelector('button');
+    if (S.ws[w.k]) { b.className = 'wkb off'; b.textContent = 'Comprado'; }
+    else {
+      b.className = 'wkb ' + (S.coins >= w.cost ? 'on' : 'off');
+      b.textContent = `$${short(w.cost)}`;
     }
+  });
+}
+
+function render(){
+  $('#coins').textContent = short(S.coins);
+  const r = currentRate();
+  $('#rate').textContent = `+${short(r)}/s`;
+
+  if (S.owned < TUN.length) {
+    const t = TUN[S.owned];
+    $('#goalT').textContent = `Cavar Túnel ${S.owned + 1}: ${t.name}`;
+    $('#gfill').style.width = Math.min(100, S.coins / t.cost * 100) + '%';
+    const eta = r > 0 ? Math.max(0, Math.ceil((t.cost - S.coins) / r)) : null;
+    $('#ginfo').textContent = `$${short(S.coins)} / $${short(t.cost)}` + (eta !== null && S.coins < t.cost ? ` · ~${eta}s` : '');
+  } else {
+    $('#goalT').textContent = '¡Todos los túneles excavados!';
+    $('#gfill').style.width = '100%';
+    $('#ginfo').textContent = '';
+  }
+
+  const bought = Object.values(S.ws).filter(Boolean).length;
+  $('#stT').textContent = `${S.owned} / ${TUN.length}`;
+  $('#stG').textContent = `${bought} / 52`;
+  $('#stR').textContent = S.clicks;
+  $('#stP').textContent = `${Math.floor(S.time / 60)}m ${Math.floor(S.time % 60)}s`;
+
+  document.querySelectorAll('.mults button').forEach(b => b.classList.toggle('on', String(S.mult) === b.dataset.m));
+
+  const waiting = S.units.some(list => list.some(u => u.state === 'wait'));
+  $('.shaft').classList.toggle('clicky', S.lState === 'idle' && !liftAuto() && waiting);
+  $('#wagon').classList.toggle('clicky', S.wState === 'idle' && !wagonAuto() && S.stock.some(v => v >= 1));
+
+  renderRows();
+  renderRight();
+  renderWS();
+}
+
+// ---------- INPUT ----------
+document.querySelectorAll('.mults button').forEach(b => b.addEventListener('click', () => {
+  S.mult = b.dataset.m === 'MAX' ? 'MAX' : Number(b.dataset.m);
+  render();
+}));
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space') {
+    e.preventDefault();
+    const lead = S.units[0][0];
+    if (lead && lead.state === 'ready') { lead.kick = true; S.clicks++; }
+  }
+});
+
+
+// ---------- TUTORIAL ----------
+const TUT_STEPS = [
+  {title:'¡Bienvenido a Minero Profundo!', text:'En este tutorial aprenderás a cavar, transportar y vender mineral. Pulsa Siguiente para empezar.', target:null},
+  {title:'Activa tu minero', text:'Esta es la mina de Carbón. Haz clic en ella para activar a tu minero.',
+   target:()=>document.querySelector('.row .box'),
+   action:()=>S.units[0][0].state !== 'ready',
+   after:'Al hacer clic, el minero camina hasta el fondo y empieza a picar con su pico.'},
+  {title:'El carrito', text:'Mientras pica, el mineral llena su carrito. Cuando está lleno, el minero lo lleva de regreso hacia el ascensor y espera. El carrito no se mueve solo: alguien tiene que enviar el ascensor.',
+   target:()=>document.querySelector('.row .unit')},
+  {title:'Envía el ascensor', text:'Espera a que el carrito llegue al ascensor. Cuando el eje se marque con un borde amarillo, haz clic en él para enviarlo.',
+   target:()=>$('.shaft'),
+   action:()=>S.lState !== 'idle',
+   after:'El ascensor baja, toma el mineral del carrito y sube a vaciarlo en el vagón de arriba. Al llegar al nivel 5, este paso será automático.'},
+  {title:'Envía el vagón', text:'Cuando el mineral llegue arriba, el vagón se marcará con un borde amarillo. Haz clic en él para llevarlo a la casita.',
+   target:()=>$('#wagon'),
+   action:()=>S.wState !== 'idle',
+   after:'El vagón lleva el mineral a la casita y lo vende. Al llegar al nivel 5, también este paso será automático.'},
+  {title:'La casita', text:'Aquí se vende el mineral. Tus ganancias aparecen como monedas.',
+   target:()=>$('.bldg.b1')},
+  {title:'Tus monedas', text:'Este es tu dinero y el ritmo al que ganas por segundo.',
+   target:()=>$('.coinbox')},
+  {title:'Experiencia', text:'Cada carga entregada suma experiencia a la mina. Al llegar al nivel 5, la mina se vuelve automática y el minero trabaja solo.',
+   target:()=>document.querySelector('.row .bar')},
+  {title:'Ayudantes', text:'Al llegar al nivel 10 aparece un ayudante. Otro se desbloquea cada 10 niveles.',
+   target:()=>document.querySelector('.row .lv')},
+  {title:'Mejoras', text:'Usa las mejoras para acelerar el ascensor, el vagón y los carritos. Pulsa un botón cuando tengas dinero suficiente.',
+   target:()=>document.querySelector('#upList .up')},
+  {title:'Tu siguiente meta', text:'Cuando tengas el dinero, pulsa Cavar para abrir una nueva mina.',
+   target:()=>$('#goalT').parentElement},
+  {title:'¡Listo!', text:'Ya sabes lo básico. Cada mina nueva funciona igual. ¡Buena excavación!', target:null, final:true}
+];
+
+const tut = {on:false, i:0, done:false};
+
+function rectOf(el){
+  const g = $('#game').getBoundingClientRect(), s = g.width / 1192, r = el.getBoundingClientRect();
+  return {x:(r.left - g.left) / s, y:(r.top - g.top) / s, w:r.width / s, h:r.height / s};
+}
+
+// Four transparent blockers around the target: clicks outside the hole are ignored
+function setBlockers(r){
+  const W = 1192, H = 640;
+  const boxes = r ? [
+    [0, 0, W, r.y],
+    [0, r.y + r.h, W, H - r.y - r.h],
+    [0, r.y, r.x, r.h],
+    [r.x + r.w, r.y, W - r.x - r.w, r.h]
+  ] : [[0, 0, W, H]];
+  for (let k = 0; k < 4; k++) {
+    const b = $('#tb' + k);
+    if (k < boxes.length) {
+      const [x, y, w, hh] = boxes[k];
+      b.style.display = '';
+      b.style.left = x + 'px'; b.style.top = y + 'px';
+      b.style.width = Math.max(0, w) + 'px'; b.style.height = Math.max(0, hh) + 'px';
+    } else b.style.display = 'none';
+  }
+}
+
+function showTut(){
+  const st = TUT_STEPS[tut.i];
+  tut.done = !st.action;
+  $('#tutStep').textContent = `Paso ${tut.i + 1} de ${TUT_STEPS.length}`;
+  $('#tutTitle').textContent = st.title;
+  $('#tutText').textContent = st.text;
+  $('#tutHint').textContent = st.action && !tut.done ? 'Haz clic en el círculo para continuar.' : '';
+  const nb = $('#tutNext');
+  nb.textContent = st.final ? 'Finalizar' : 'Siguiente';
+  nb.disabled = !tut.done;
+  $('#tutSkip').style.display = st.final ? 'none' : '';
+}
+
+function tutOpen(){ tut.on = true; tut.i = 0; $('#tut').style.display = ''; showTut(); }
+
+function tutClose(){
+  tut.on = false;
+  $('#tut').style.display = 'none';
+  try { localStorage.setItem('minero_tutorial', '1'); } catch (e) {}
+  toast('¡Tutorial terminado!');
+}
+
+function tutUpdate(){
+  if (!tut.on) return;
+  const st = TUT_STEPS[tut.i];
+  if (st.action && !tut.done && st.action()) {
+    tut.done = true;
+    $('#tutText').textContent = st.after;
+    $('#tutHint').textContent = '';
+    $('#tutNext').disabled = false;
+  }
+  const el = st.target ? st.target() : null;
+  const r = el ? rectOf(el) : null;
+  setBlockers(r);
+
+  const ring = $('#tutRing');
+  if (r) {
+    const cx = r.x + r.w / 2, cy = r.y + r.h / 2, R = Math.max(r.w, r.h) / 2 + 12;
+    ring.style.display = '';
+    ring.style.left = (cx - R) + 'px';
+    ring.style.top = (cy - R) + 'px';
+    ring.style.width = ring.style.height = (2 * R) + 'px';
+  } else ring.style.display = 'none';
+
+  const card = $('#tutCard'), ch = card.offsetHeight;
+  if (r) {
+    const cx = r.x + r.w / 2;
+    card.style.left = (cx > 596 ? 20 : 872) + 'px';
+    card.style.top = Math.min(Math.max(10, r.y), 640 - ch - 10) + 'px';
+  } else {
+    card.style.left = '446px';
+    card.style.top = Math.max(10, (640 - ch) / 2) + 'px';
+  }
+}
+
+function initTutorial(){
+  $('#tutNext').addEventListener('click', () => {
+    if (!tut.done) return;
+    if (TUT_STEPS[tut.i].final) { tutClose(); return; }
+    tut.i++;
+    showTut();
+  });
+  $('#tutSkip').addEventListener('click', tutClose);
+  $('#tutOpen').addEventListener('click', tutOpen);
+  let seen = false;
+  try { seen = localStorage.getItem('minero_tutorial') === '1'; } catch (e) {}
+  if (!seen) tutOpen();
+}
+
+// ---------- LOOP ----------
+buildWS();
+buildRight();
+buildRows();
+addUnit(0, false);   // the starting miner
+initTutorial();
+render();
+
+let last = performance.now(), acc = 0;
+function frame(now){
+  const dt = Math.min(0.1, (now - last) / 1000);
+  last = now;
+  S.time += dt;
+  for (let i = 0; i < S.owned; i++) S.units[i].forEach(u => unitUpdate(u, dt));
+  liftUpdate(dt);
+  wagonUpdate(dt);
+  tutUpdate();
+  acc += dt;
+  if (acc >= 0.2) { acc = 0; render(); }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// Scale the 1192x640 game to fit smaller windows
+function fit(){
+  const s = Math.min(1, innerWidth / 1192, innerHeight / 640);
+  $('#game').style.transform = `scale(${s})`;
+}
+window.addEventListener('resize', fit);
+fit();
 </script>
 </body>
 </html>
