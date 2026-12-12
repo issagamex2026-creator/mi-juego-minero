@@ -492,58 +492,57 @@ function cartRescueUpdate(dt){
   toast('Cuadrilla de rescate: carritos reparados gratis');
 }
 
+function startStop(){
+  const i = S.lRoute[S.lStop];
+  S.lTarget = i;
+  S.lState = 'down';
+  S.lT = liftTrip();
+  setLift(TOPS[i] - 101, S.lT);
+}
+
+// Un viaje visita todas las minas con carritos en espera y sube una sola vez
 function liftUpdate(dt){
   if (S.lState === 'broken') {
     S.lRepT += dt;
     if (S.repairer && S.lRepT >= 6) { S.lState = 'idle'; toast('El reparador arregló el ascensor'); }
-    else if (!S.repairer && S.lRepT >= 45 && S.coins < LIFT_REPAIR) {
-      S.lState = 'idle';
-      toast('Cuadrilla de rescate: ascensor reparado gratis');
-    }
+    else if (!S.repairer && S.lRepT >= 45 && S.coins < LIFT_REPAIR) { S.lState = 'idle'; toast('Cuadrilla de rescate: ascensor reparado gratis'); }
     return;
   }
   if (S.lState === 'idle') {
     if (!liftAuto() && !S.liftKick) return;
     const kick = S.liftKick;
     S.liftKick = false;
-    for (let k = 0; k < S.owned; k++) {
-      const i = (S.lRR + k) % S.owned;
-      if (S.units[i].some(u => u.state === 'wait')) {
-        S.lTarget = i; S.lRR = (i + 1) % S.owned;
-        if (S.owned >= 3 && Math.random() < 0.07) {
-          S.lState = 'broken'; S.lRepT = 0;
-          toast('¡El ascensor se averió!');
-          return;
-        }
-        S.lState = 'down'; S.lT = liftTrip();
-        setLift(TOPS[i] - 101, S.lT);
-        return;
-      }
+    const route = [];
+    for (let i = 0; i < S.owned; i++) if (S.units[i].some(u => u.state === 'wait')) route.push(i);
+    if (!route.length) { if (kick) toast('Nadie espera en las minas'); return; }
+    if (S.owned >= 3 && Math.random() < 0.07) {
+      S.lState = 'broken'; S.lRepT = 0;
+      toast('¡El ascensor se averió!');
+      return;
     }
-    if (kick) toast('Nadie espera en las minas');
+    S.lRoute = route; S.lStop = 0; S.lCarryArr = [0, 0, 0, 0, 0];
+    startStop();
   } else if (S.lState === 'down') {
     S.lT -= dt;
     if (S.lT <= 0) { S.lState = 'load'; S.lT = LOAD; }
   } else if (S.lState === 'load') {
     S.lT -= dt;
     if (S.lT <= 0) {
-      let amt = 0;
-      S.units[S.lTarget].forEach(u => {
-        if (u.state === 'wait') { amt += u.ore; emptyUnit(u); }
+      const i = S.lTarget;
+      S.units[i].forEach(u => {
+        if (u.state === 'wait') { S.lCarryArr[i] += u.ore; emptyUnit(u); }
       });
-      S.lCarry = amt; S.lCarryI = S.lTarget;
-      S.lState = 'up'; S.lT = liftTrip();
-      setLift(0, S.lT);
+      if (S.lStop + 1 < S.lRoute.length) { S.lStop++; startStop(); }
+      else { S.lState = 'up'; S.lT = liftTrip(); setLift(0, S.lT); }
     }
   } else if (S.lState === 'up') {
     S.lT -= dt;
     if (S.lT <= 0) {
-      S.stock[S.lCarryI] += S.lCarry;
+      S.lCarryArr.forEach((v, j) => { S.stock[j] += v; });
       S.lState = 'idle';
     }
   }
 }
-
 // ---------- SURFACE WAGON ----------
 function moveWagon(x, dur){
   const w = $('#wagon');
