@@ -535,7 +535,13 @@ function setLift(top, dur){
   const el = $('#lift');
   el.style.transition = `top ${dur}s linear`;
   el.style.top = top + 'px';
-  $('#mine').scrollTo({top: Math.max(0, 130 + top - 200), behavior: 'smooth'});
+  // Solo desplaza la mina si el ascensor queda fuera de la vista; así la barra no se mueve en cada viaje
+  const m = $('#mine');
+  const view = m.clientHeight || 400;
+  const y = 130 + top;
+  if (y < m.scrollTop + 40 || y > m.scrollTop + view - 40) {
+    m.scrollTo({top: Math.max(0, y - 200), behavior: 'smooth'});
+  }
 }
 
 function repairerUpdate(dt){
