@@ -1,16 +1,16 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Minero de las Profundidades - Paso 1</title>
+<title>Minero de las Profundidades - Paso 2</title>
 <style>
     /* --- CONFIGURACIÓN GENERAL --- */
     * {
         box-sizing: border-box;
         margin: 0;
         padding: 0;
-        font-family: 'Courier New', Courier, monospace; /* Estilo pixel art simple */
+        font-family: 'Courier New', Courier, monospace;
         user-select: none;
     }
 
@@ -24,7 +24,6 @@
         overflow: hidden;
     }
 
-    /* --- CONTENEDOR PRINCIPAL (3 COLUMNAS) --- */
     .game-container {
         display: flex;
         width: 1200px;
@@ -73,10 +72,11 @@
         border-radius: 3px;
     }
     .progress-bar-fill {
-        width: 30%; /* Ejemplo visual */
+        width: 0%; /* Empezará en 0 */
         height: 100%;
         background-color: #ffd700;
         border-radius: 2px;
+        transition: width 0.3s;
     }
 
     .workshop { flex-grow: 1; font-size: 12px; }
@@ -137,7 +137,11 @@
         border-radius: 10px;
         z-index: 2;
         padding: 10px;
+        cursor: pointer;
+        transition: border-color 0.2s;
     }
+    .tunnel:hover { border-color: #ffd700; } /* Brilla al pasar el ratón */
+    .tunnel.active { border-color: #ff9800; } /* Túnel trabajando */
 
     .tunnel-left { left: 20px; top: 150px; }
     .tunnel-right { right: 20px; top: 300px; }
@@ -162,7 +166,11 @@
         background-color: #ff9800;
         border-radius: 50%;
         bottom: 20px;
+        transition: transform 0.1s;
     }
+    /* Animación de los mineros picando */
+    .tunnel.active .miner { animation: picar 0.5s infinite alternate; }
+    @keyframes picar { from { transform: translateY(0); } to { transform: translateY(-5px); } }
 
     .tunnel-action {
         position: absolute;
@@ -179,6 +187,7 @@
     .tunnel-action h3 { font-size: 14px; margin-bottom: 5px; }
     .tunnel-action p { font-size: 10px; color: #aaa; margin-bottom: 5px; }
     .tunnel-action .cost { color: #ffd700; font-weight: bold; }
+    .tunnel-action:active { transform: scale(0.95); } /* Efecto de botón */
 
     /* --- COLUMNA DERECHA --- */
     .col-right {
@@ -234,6 +243,7 @@
         cursor: pointer;
         font-size: 10px;
     }
+    .upgrade-btn:disabled { background-color: #555; color: #888; cursor: not-allowed; }
 </style>
 </head>
 <body>
@@ -243,14 +253,15 @@
     <!-- COLUMNA IZQUIERDA -->
     <div class="col-left">
         <div class="panel-box coin-box">
-            <span class="amount">502</span>
-            <span class="rate">+16/s</span>
+            <span class="amount" id="display-coins">0</span>
+            <span class="rate" id="display-rate">+0/s</span>
         </div>
         
         <div class="panel-box next-goal">
             <strong>SIGUIENTE META</strong><br>
-            Túnel 3: Estaño
-            <div class="progress-bar-bg"><div class="progress-bar-fill"></div></div>
+            <span id="goal-text">Túnel 3: Estaño</span>
+            <div class="progress-bar-bg"><div class="progress-bar-fill" id="goal-bar"></div></div>
+            <div style="text-align:right; font-size:10px; margin-top:2px;" id="goal-cost">$1K</div>
         </div>
 
         <div class="panel-box workshop">
@@ -261,10 +272,10 @@
         </div>
 
         <div class="panel-box stats">
-            <div class="stats-row"><span>Túneles</span><span>2 / 50</span></div>
+            <div class="stats-row"><span>Túneles</span><span id="stat-tunnels">2 / 50</span></div>
             <div class="stats-row"><span>Artilugios</span><span>1 / 52</span></div>
             <div class="stats-row"><span>Trampas</span><span>3</span></div>
-            <div class="stats-row"><span>Tiempo Jugado</span><span>4m 42s</span></div>
+            <div class="stats-row"><span>Tiempo Jugado</span><span>0s</span></div>
         </div>
 
         <div class="bottom-buttons">
@@ -276,32 +287,31 @@
 
     <!-- COLUMNA CENTRAL -->
     <div class="col-center">
-        <!-- Ascensor y Vagón -->
         <div class="mine-shaft">
             <div class="elevator"></div>
             <div class="wagon"></div>
         </div>
 
-        <!-- Túnel 1 -->
-        <div class="tunnel tunnel-left">
-            <div class="tunnel-label">Túnel 1</div>
+        <!-- Túnel 1 (Activo por defecto) -->
+        <div class="tunnel tunnel-left active" id="tunnel-1" onclick="toggleTunnel(1)">
+            <div class="tunnel-label">Túnel 1 (Activo)</div>
             <div class="miner" style="left: 50px;"></div>
             <div class="miner" style="left: 100px;"></div>
             <div class="miner" style="left: 150px;"></div>
         </div>
 
-        <!-- Túnel 2 -->
-        <div class="tunnel tunnel-right">
-            <div class="tunnel-label">Túnel 2</div>
-            <div class="miner" style="left: 80px;"></div>
-            <div class="miner" style="left: 130px;"></div>
+        <!-- Túnel 2 (Bloqueado hasta comprar) -->
+        <div class="tunnel tunnel-right" id="tunnel-2" onclick="toggleTunnel(2)">
+            <div class="tunnel-label">Túnel 2 (Bloqueado)</div>
+            <div class="miner" style="left: 80px; display:none;"></div>
+            <div class="miner" style="left: 130px; display:none;"></div>
         </div>
 
         <!-- Botón de Cavar Nuevo Túnel -->
-        <div class="tunnel-action">
+        <div class="tunnel-action" id="dig-action" onclick="buyTunnel()">
             <h3>Túnel 3: Estaño</h3>
             <p>Una nueva veta: más rica que la anterior</p>
-            <div class="cost">Cavar por $1K</div>
+            <div class="cost">Cavar por <span id="dig-cost">$1K</span></div>
         </div>
     </div>
 
@@ -338,5 +348,102 @@
 
 </div>
 
+<script>
+    // --- ESTADO DEL JUEGO ---
+    const gameState = {
+        coins: 0,
+        coinsPerSecond: 0,
+        tunnelsOwned: 2,
+        activeTunnels: 1,
+        nextTunnelCost: 1000, // $1K
+        timePlayed: 0
+    };
+
+    // Formatear números (ej: 1000 -> 1K, 1000000 -> 1M)
+    function formatNumber(num) {
+        if (num >= 1000000) return (num / 1000000).toFixed(2) + 'M';
+        if (num >= 1000) return (num / 1000).toFixed(2) + 'K';
+        return Math.floor(num).toString();
+    }
+
+    // --- LÓGICA DE LOS TÚNELES ---
+    function toggleTunnel(id) {
+        if (id > gameState.tunnelsOwned) return; // No puedes usar túneles que no has comprado
+        
+        const tunnel = document.getElementById('tunnel-' + id);
+        if (tunnel.classList.contains('active')) {
+            tunnel.classList.remove('active');
+            tunnel.querySelector('.tunnel-label').innerText = `Túnel ${id} (Pausa)`;
+            gameState.activeTunnels--;
+        } else {
+            tunnel.classList.add('active');
+            tunnel.querySelector('.tunnel-label').innerText = `Túnel ${id} (Activo)`;
+            gameState.activeTunnels++;
+        }
+        updateUI();
+    }
+
+    // --- COMPRAR TÚNEL ---
+    function buyTunnel() {
+        if (gameState.coins >= gameState.nextTunnelCost) {
+            gameState.coins -= gameState.nextTunnelCost;
+            gameState.tunnelsOwned++;
+            
+            // Desbloquear el túnel 2 visualmente (el siguiente en la lista)
+            if (gameState.tunnelsOwned === 3) {
+                const t2 = document.getElementById('tunnel-2');
+                t2.querySelector('.tunnel-label').innerText = `Túnel 2 (Listo)`;
+                t2.querySelectorAll('.miner').forEach(m => m.style.display = 'block');
+            }
+
+            // Aumentar el costo del siguiente túnel
+            gameState.nextTunnelCost *= 5; 
+            updateUI();
+        }
+    }
+
+    // --- ACTUALIZAR INTERFAZ ---
+    function updateUI() {
+        // Monedas
+        document.getElementById('display-coins').innerText = formatNumber(gameState.coins);
+        
+        // Tasa por segundo (simplificada)
+        gameState.coinsPerSecond = gameState.activeTunnels * 15; // Cada túnel da 15/s
+        document.getElementById('display-rate').innerText = '+' + formatNumber(gameState.coinsPerSecond) + '/s';
+
+        // Estadísticas
+        document.getElementById('stat-tunnels').innerText = gameState.tunnelsOwned + ' / 50';
+
+        // Botón de cavar
+        document.getElementById('dig-cost').innerText = '$' + formatNumber(gameState.nextTunnelCost);
+        const digBtn = document.getElementById('dig-action');
+        if (gameState.coins < gameState.nextTunnelCost) {
+            digBtn.style.opacity = '0.5';
+        } else {
+            digBtn.style.opacity = '1';
+        }
+
+        // Barra de progreso
+        let progress = (gameState.coins / gameState.nextTunnelCost) * 100;
+        if (progress > 100) progress = 100;
+        document.getElementById('goal-bar').style.width = progress + '%';
+    }
+
+    // --- BUCLE PRINCIPAL (Se ejecuta cada segundo) ---
+    setInterval(() => {
+        // Sumar monedas automáticamente
+        gameState.coins += gameState.coinsPerSecond;
+        
+        // Sumar tiempo jugado
+        gameState.timePlayed++;
+        document.querySelector('.stats-row:nth-child(4) span:last-child').innerText = gameState.timePlayed + 's';
+
+        updateUI();
+    }, 1000);
+
+    // Iniciar juego
+    updateUI();
+
+</script>
 </body>
 </html>
